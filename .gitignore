@@ -1,0 +1,22 @@
+# Les modules C et Python sont inclus à plat dans ce dépôt (leur historique reste
+# chez github.com/Yana-Shrom — voir le README pour l'attribution).
+
+# Dépendances et sorties de build
+node_modules/
+dist/
+venv/
+__pycache__/
+*.pyc
+
+# Secrets et bases locales — ne partent jamais
+.env
+.env.local
+*.db
+
+# Capacitor natif (régénéré par `npx cap add`)
+lumisafe/app/android/
+lumisafe/app/ios/
+
+# Divers
+*.log
+.DS_Store

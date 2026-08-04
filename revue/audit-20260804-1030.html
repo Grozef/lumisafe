@@ -1,0 +1,440 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Audit complet — LumiSafe (app Vue + service Python + firmware
+C)</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">
+:root {
+--fg: #1f2328;
+--muted: #57606a;
+--bg: #ffffff;
+--border: #d0d7de;
+--code-bg: #f6f8fa;
+--link: #0969da;
+--crit: #c0392b;
+--warn: #b7791f;
+--info: #0969da;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--fg: #e6edf3;
+--muted: #9198a1;
+--bg: #0d1117;
+--border: #30363d;
+--code-bg: #161b22;
+--link: #4493f8;
+--crit: #e5534b;
+--warn: #d29922;
+--info: #4493f8;
+}
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+color: var(--fg);
+background: var(--bg);
+line-height: 1.6;
+max-width: 860px;
+margin: 0 auto;
+padding: 2.5rem 1.25rem 5rem;
+font-size: 16px;
+}
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 1.8em; margin-bottom: .6em; font-weight: 600; }
+h1 { font-size: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+h3 { font-size: 1.2rem; }
+h1:first-child, h1.title { margin-top: 0; }
+p, ul, ol { margin: .6em 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h2 > a, h3 > a { color: inherit; }
+h2:hover::after, h3:hover::after { content: " #"; color: var(--muted); font-weight: 400; }
+
+code {
+font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
+font-size: .88em;
+background: var(--code-bg);
+padding: .15em .4em;
+border-radius: 6px;
+}
+pre {
+background: var(--code-bg);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 1rem;
+overflow-x: auto;
+line-height: 1.45;
+}
+pre code { background: none; padding: 0; font-size: .85em; }
+
+blockquote {
+margin: .6em 0;
+padding: .2em 1em;
+color: var(--muted);
+border-left: 4px solid var(--border);
+}
+table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--border); padding: .5em .75em; text-align: left; }
+th { background: var(--code-bg); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2em 0; }
+
+nav#TOC {
+background: var(--code-bg);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: .75rem 1.25rem;
+margin: 1.5em 0;
+font-size: .95em;
+}
+nav#TOC > ul { margin: 0; }
+
+.sev-critique, .sev-warn, .sev-info {
+display: inline-block;
+font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+font-size: .72em;
+font-weight: 700;
+letter-spacing: .03em;
+color: #fff;
+padding: .15em .55em;
+border-radius: 5px;
+vertical-align: middle;
+margin-right: .35em;
+}
+.sev-critique { background: var(--crit); }
+.sev-warn { background: var(--warn); }
+.sev-info { background: var(--info); }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#clean-code" id="toc-clean-code">Clean code</a>
+<ul>
+<li><a href="#lumisafe_pirsrcmain.c" id="toc-lumisafe_pirsrcmain.c">Lumisafe_pir/src/main.c</a></li>
+<li><a href="#lumisafe_pythonlumisafemotion_handler.py" id="toc-lumisafe_pythonlumisafemotion_handler.py">lumisafe_python/lumisafe/motion_handler.py</a></li>
+<li><a href="#lumisafe_pythonlumisafevandalism_handler.py" id="toc-lumisafe_pythonlumisafevandalism_handler.py">lumisafe_python/lumisafe/vandalism_handler.py</a></li>
+<li><a href="#lumisafeappsrcinfrastructuremocksfixtures.ts" id="toc-lumisafeappsrcinfrastructuremocksfixtures.ts">lumisafe/app/src/infrastructure/mocks/fixtures.ts</a></li>
+<li><a href="#lumisafeappsrcdomainusecasesconsulterincidents.spec.ts" id="toc-lumisafeappsrcdomainusecasesconsulterincidents.spec.ts">lumisafe/app/src/domain/usecases/ConsulterIncidents.spec.ts</a></li>
+<li><a href="#lumisafeappsrcdomainentitiesutilisateur.ts" id="toc-lumisafeappsrcdomainentitiesutilisateur.ts">lumisafe/app/src/domain/entities/Utilisateur.ts</a></li>
+<li><a href="#lumisafeappsrcdomainentitiesdevice.ts" id="toc-lumisafeappsrcdomainentitiesdevice.ts">lumisafe/app/src/domain/entities/Device.ts</a></li>
+<li><a href="#lumisafeappsrcpresentationpagescommandespage.vue" id="toc-lumisafeappsrcpresentationpagescommandespage.vue">lumisafe/app/src/presentation/pages/CommandesPage.vue</a></li>
+<li><a href="#lumisafeappsrcapp.vue" id="toc-lumisafeappsrcapp.vue">lumisafe/app/src/App.vue</a></li>
+</ul></li>
+<li><a href="#performance" id="toc-performance">Performance</a>
+<ul>
+<li><a href="#lumisafe_pythonmain.py" id="toc-lumisafe_pythonmain.py">lumisafe_python/main.py</a></li>
+<li><a href="#lumisafe_pythonlumisafeevent_store.py" id="toc-lumisafe_pythonlumisafeevent_store.py">lumisafe_python/lumisafe/event_store.py</a></li>
+<li><a href="#lumisafeappsrcinfrastructureconnectivitycapacitorconnectivityresolver.ts" id="toc-lumisafeappsrcinfrastructureconnectivitycapacitorconnectivityresolver.ts">lumisafe/app/src/infrastructure/connectivity/CapacitorConnectivityResolver.ts</a></li>
+<li><a href="#lumisafeappsrcpresentationpagesdashboardpage.vue" id="toc-lumisafeappsrcpresentationpagesdashboardpage.vue">lumisafe/app/src/presentation/pages/DashboardPage.vue</a></li>
+</ul></li>
+<li><a href="#refacto" id="toc-refacto">Refacto</a>
+<ul>
+<li><a href="#lumisafe_pirsrcled_actuator.c" id="toc-lumisafe_pirsrcled_actuator.c">Lumisafe_pir/src/led_actuator.c</a></li>
+<li><a href="#lumisafeappsrcshareddi.ts" id="toc-lumisafeappsrcshareddi.ts">lumisafe/app/src/shared/di.ts</a></li>
+</ul></li>
+<li><a href="#bugs" id="toc-bugs">Bugs</a>
+<ul>
+<li><a href="#lumisafe_pirsrcmqtt_client.c" id="toc-lumisafe_pirsrcmqtt_client.c">Lumisafe_pir/src/mqtt_client.c</a></li>
+<li><a href="#lumisafe_pirsrcmain.c-1" id="toc-lumisafe_pirsrcmain.c-1">Lumisafe_pir/src/main.c</a></li>
+<li><a href="#lumisafe_pythonlumisafecamera_controller.py" id="toc-lumisafe_pythonlumisafecamera_controller.py">lumisafe_python/lumisafe/camera_controller.py</a></li>
+<li><a href="#lumisafe_pythonlumisafemqtt_client.py" id="toc-lumisafe_pythonlumisafemqtt_client.py">lumisafe_python/lumisafe/mqtt_client.py</a></li>
+<li><a href="#lumisafe_pirsrcgpio_sensor.c" id="toc-lumisafe_pirsrcgpio_sensor.c">Lumisafe_pir/src/gpio_sensor.c</a></li>
+<li><a href="#lumisafe_pythonapiauth.py" id="toc-lumisafe_pythonapiauth.py">lumisafe_python/api/auth.py</a></li>
+<li><a href="#lumisafe_pythonmain.py-1" id="toc-lumisafe_pythonmain.py-1">lumisafe_python/main.py</a></li>
+<li><a href="#lumisafeappsrcshareddi.ts-1" id="toc-lumisafeappsrcshareddi.ts-1">lumisafe/app/src/shared/di.ts</a></li>
+<li><a href="#lumisafeappsrcinfrastructurehttphttpauthrepository.ts" id="toc-lumisafeappsrcinfrastructurehttphttpauthrepository.ts">lumisafe/app/src/infrastructure/http/HttpAuthRepository.ts</a></li>
+<li><a href="#lumisafeappsrcinfrastructurehttphttplampadairerepository.ts" id="toc-lumisafeappsrcinfrastructurehttphttplampadairerepository.ts">lumisafe/app/src/infrastructure/http/HttpLampadaireRepository.ts</a></li>
+<li><a href="#lumisafeappsrcinfrastructurehttphttpincidentrepository.ts" id="toc-lumisafeappsrcinfrastructurehttphttpincidentrepository.ts">lumisafe/app/src/infrastructure/http/HttpIncidentRepository.ts</a></li>
+<li><a href="#lumisafeappsrcpresentationpagescommandespage.vue-1" id="toc-lumisafeappsrcpresentationpagescommandespage.vue-1">lumisafe/app/src/presentation/pages/CommandesPage.vue</a></li>
+<li><a href="#lumisafeappsrcpresentationpagesalertespage.vue" id="toc-lumisafeappsrcpresentationpagesalertespage.vue">lumisafe/app/src/presentation/pages/AlertesPage.vue</a></li>
+<li><a href="#lumisafeappsrcapplicationstoresauth.ts" id="toc-lumisafeappsrcapplicationstoresauth.ts">lumisafe/app/src/application/stores/auth.ts</a></li>
+</ul></li>
+<li><a href="#sécurité" id="toc-sécurité">Sécurité</a>
+<ul>
+<li><a href="#lumisafe_pirincludeconfig.h" id="toc-lumisafe_pirincludeconfig.h">Lumisafe_pir/include/config.h</a></li>
+<li><a href="#lumisafe_pythonapimain.py" id="toc-lumisafe_pythonapimain.py">lumisafe_python/api/main.py</a></li>
+<li><a href="#lumisafeappsrcsharedconfig.ts" id="toc-lumisafeappsrcsharedconfig.ts">lumisafe/app/src/shared/config.ts</a></li>
+<li><a href="#lumisafeappsrcinfrastructurecapacitorcapacitorsecurestore.ts" id="toc-lumisafeappsrcinfrastructurecapacitorcapacitorsecurestore.ts">lumisafe/app/src/infrastructure/capacitor/CapacitorSecureStore.ts</a></li>
+<li><a href="#lumisafeappsrcinfrastructurecapacitorcapacitornotificationservice.ts" id="toc-lumisafeappsrcinfrastructurecapacitorcapacitornotificationservice.ts">lumisafe/app/src/infrastructure/capacitor/CapacitorNotificationService.ts</a></li>
+</ul></li>
+</ul>
+</nav>
+<h2 id="clean-code">Clean code</h2>
+<h3 id="lumisafe_pirsrcmain.c">Lumisafe_pir/src/main.c</h3>
+<p><span class="sev-info">INFO</span> <code>:58</code> — led_set(false)
+redondant : led_cleanup() eteint deja la LED (led_actuator.c:39)</p>
+<h3 id="lumisafe_pythonlumisafemotion_handler.py">lumisafe_python/lumisafe/motion_handler.py</h3>
+<p><span class="sev-info">INFO</span> <code>:32</code> — TODO obsolete :
+la logique vandalisme existe dans vandalism_handler.py</p>
+<h3 id="lumisafe_pythonlumisafevandalism_handler.py">lumisafe_python/lumisafe/vandalism_handler.py</h3>
+<p><span class="sev-info">INFO</span> <code>:45</code> — TODO obsolete :
+l’historique existe dans event_store.py</p>
+<h3 id="lumisafeappsrcinfrastructuremocksfixtures.ts">lumisafe/app/src/infrastructure/mocks/fixtures.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:8</code> — now() evalue a
+l’import : tous les horodatages de demo sont figes au chargement du
+module</p>
+<h3 id="lumisafeappsrcdomainusecasesconsulterincidents.spec.ts">lumisafe/app/src/domain/usecases/ConsulterIncidents.spec.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:1</code> — seul test de
+toute l’app ; les mappers toLampadaire/toIncident (la couche
+d’articulation avec l’API Python) n’ont aucun test</p>
+<h3 id="lumisafeappsrcdomainentitiesutilisateur.ts">lumisafe/app/src/domain/entities/Utilisateur.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:19</code> — Session porte
+un refreshToken mais aucun mecanisme de refresh n’existe dans le
+code</p>
+<h3 id="lumisafeappsrcdomainentitiesdevice.ts">lumisafe/app/src/domain/entities/Device.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:5</code> — entite
+Device/StatutDevice declaree mais importee nulle part (grep verifie sur
+src/) : code mort depuis le scaffold</p>
+<h3 id="lumisafeappsrcpresentationpagescommandespage.vue">lumisafe/app/src/presentation/pages/CommandesPage.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:5</code> — IonButtons
+importe deux fois dans le meme import, une fois nominalement et une fois
+alias en IonBtns</p>
+<h3 id="lumisafeappsrcapp.vue">lumisafe/app/src/App.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:12</code> — abonnement au
+flux temps reel jamais resilie (la fonction de desabonnement retournee
+est ignoree)</p>
+<h2 id="performance">Performance</h2>
+<h3 id="lumisafe_pythonmain.py">lumisafe_python/main.py</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:46</code> —
+publish_alert_command appele a CHAQUE lecture capteur, pas seulement sur
+transition. LATENT aujourd’hui (grep verifie : le C ne publie que
+TOPIC_MOTION, aucun publisher sound/vibration n’existe) mais se
+declenche des la 1re simulation mosquitto_pub du README section 7, et en
+continu a 2-5 Hz des que Cedric implemente CONTRACT_CAPTEURS.md</p>
+<blockquote>
+<p>fix: n’agir que sur changement d’etat (comparer a l’etat precedent
+avant de publier), comme le fait deja le C (main.c:47)</p>
+</blockquote>
+<p><span class="sev-critique">CRITIQUE</span> <code>:50</code> —
+record_vandalism appele a CHAQUE lecture capteur. Meme condition de
+declenchement que le finding precedent : une fois les capteurs branches
+a 2-5 Hz, ~200-400k lignes SQLite/jour pour une poignee d’evenements
+reels</p>
+<blockquote>
+<p>fix: n’historiser que les transitions (decision.capture_photo ou
+changement de alert_active)</p>
+</blockquote>
+<h3 id="lumisafe_pythonlumisafeevent_store.py">lumisafe_python/lumisafe/event_store.py</h3>
+<p><span class="sev-warn">WARN</span> <code>:68</code> — nouvelle
+connexion SQLite ouverte/fermee a chaque operation ; couple au point
+ci-dessus = 2-5 connexions/s</p>
+<blockquote>
+<p>fix: connexion unique reutilisee (check_same_thread=False + le
+_write_lock deja present)</p>
+</blockquote>
+<p><span class="sev-info">INFO</span> <code>:128</code> — get_status
+fait 2 requetes ORDER BY id DESC filtrees par event_type ;
+idx_events_type seul ne couvre pas le tri</p>
+<blockquote>
+<p>fix: index composite (event_type, id)</p>
+</blockquote>
+<h3 id="lumisafeappsrcinfrastructureconnectivitycapacitorconnectivityresolver.ts">lumisafe/app/src/infrastructure/connectivity/CapacitorConnectivityResolver.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:13</code> — resolve() est
+appele a CHAQUE requete (HttpClient.ts:14) et declenche un ping /health
+avec timeout 1,5s : chaque appel API coute un aller-retour
+supplementaire</p>
+<blockquote>
+<p>fix: mettre la connectivite en cache et l’invalider via onChange()
+plutot que de re-resoudre par requete</p>
+</blockquote>
+<h3 id="lumisafeappsrcpresentationpagesdashboardpage.vue">lumisafe/app/src/presentation/pages/DashboardPage.vue</h3>
+<p><span class="sev-warn">WARN</span> <code>:25</code> —
+onMounted(rafraichir) ET onIonViewDidEnter(rafraichir) declenchent tous
+deux au premier affichage : double chargement, 4 appels API la ou 2
+suffisent</p>
+<blockquote>
+<p>fix: ne garder que onIonViewDidEnter, qui couvre aussi les retours de
+navigation</p>
+</blockquote>
+<h2 id="refacto">Refacto</h2>
+<h3 id="lumisafe_pirsrcled_actuator.c">Lumisafe_pir/src/led_actuator.c</h3>
+<p><span class="sev-info">INFO</span> <code>:10</code> — le chip GPIO
+est ouvert une 2e fois (deja ouvert dans gpio_sensor.c:10) : deux
+handles sur le meme chip</p>
+<h3 id="lumisafeappsrcshareddi.ts">lumisafe/app/src/shared/di.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:92</code> — container
+construit au moment de l’import : impossible de reconfigurer les
+adaptateurs dans un test sans recharger le module</p>
+<h2 id="bugs">Bugs</h2>
+<h3 id="lumisafe_pirsrcmqtt_client.c">Lumisafe_pir/src/mqtt_client.c</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:67</code> — code
+retour de mosquitto_loop ignore et aucune reconnexion : si le broker
+tombe, le C cesse silencieusement de publier les mouvements jusqu’au
+redemarrage du service</p>
+<blockquote>
+<p>fix: tester le rc et appeler mosquitto_reconnect() en cas
+d’erreur</p>
+</blockquote>
+<h3 id="lumisafe_pirsrcmain.c-1">Lumisafe_pir/src/main.c</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:43</code> — aucun
+mosquitto_subscribe cote C : les commandes publiees par Python sur
+commands/light (main.py:26) ne sont consommees par personne ; la LED est
+pilotee en local (main.c:48), la boucle metier Python n’a aucun effet
+reel</p>
+<blockquote>
+<p>fix: souscrire a lumisafe/lamppost1/commands/light et piloter la LED
+depuis le callback, ou acter que le C reste autonome et retirer la
+publication cote Python</p>
+</blockquote>
+<h3 id="lumisafe_pythonlumisafecamera_controller.py">lumisafe_python/lumisafe/camera_controller.py</h3>
+<p><span class="sev-warn">WARN</span> <code>:68</code> — horodatage du
+nom de fichier en heure LOCALE alors que event_store.py:103 stocke en
+UTC : photo_path et created_at du meme evenement ne concordent pas hors
+UTC</p>
+<blockquote>
+<p>fix: datetime.now(timezone.utc)</p>
+</blockquote>
+<h3 id="lumisafe_pythonlumisafemqtt_client.py">lumisafe_python/lumisafe/mqtt_client.py</h3>
+<p><span class="sev-warn">WARN</span> <code>:63</code> — abonnement a
+sound/vibration meme quand le callback est None : les messages sont
+recus puis silencieusement jetes (_handle_message ne matche pas)</p>
+<blockquote>
+<p>fix: ne souscrire que si le callback correspondant est fourni</p>
+</blockquote>
+<h3 id="lumisafe_pirsrcgpio_sensor.c">Lumisafe_pir/src/gpio_sensor.c</h3>
+<p><span class="sev-info">INFO</span> <code>:25</code> — chip ferme sur
+le chemin d’erreur mais le pointeur statique reste non-NULL (idem
+led_actuator.c:25) : sensor_cleanup() sur ce pointeur serait un
+use-after-free si l’appelant ne sortait pas immediatement</p>
+<blockquote>
+<p>fix: chip = NULL apres gpiod_chip_close</p>
+</blockquote>
+<h3 id="lumisafe_pythonapiauth.py">lumisafe_python/api/auth.py</h3>
+<p><span class="sev-info">INFO</span> <code>:34</code> —
+secrets.compare_digest leve TypeError si la cle recue contient du
+non-ASCII -&gt; 500 au lieu de 401</p>
+<blockquote>
+<p>fix: encoder les deux operandes en bytes avant comparaison</p>
+</blockquote>
+<h3 id="lumisafe_pythonmain.py-1">lumisafe_python/main.py</h3>
+<p><span class="sev-info">INFO</span> <code>:26</code> —
+publish_light_command appele meme sans changement d’etat ; sans effet
+visible aujourd’hui (le C ne publie que sur transition) mais fragile si
+la frequence cote C change</p>
+<h3 id="lumisafeappsrcshareddi.ts-1">lumisafe/app/src/shared/di.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:59</code> — VITE_USE_MOCKS
+non defini se replie sur ‘true’ : rollup elimine alors toute la branche
+HTTP du bundle livre (artefact : ‘X-API-Key’ absent de dist/ apres npm
+run build, present apres build avec VITE_USE_MOCKS=false). Un build vert
+ne prouve rien sur le code HTTP, et un deploiement qui oublie la
+variable livre une app 100% mockee</p>
+<blockquote>
+<p>fix: inverser le defaut en production, ou echouer le build si
+VITE_USE_MOCKS n’est pas explicitement defini</p>
+</blockquote>
+<p><span class="sev-warn">WARN</span> <code>:74</code> — RealtimeGateway
+mocke meme hors mode mock : l’app injecte un faux incident toutes les
+30s (MockRealtimeGateway.ts:11) y compris face a l’API reelle</p>
+<h3 id="lumisafeappsrcinfrastructurehttphttpauthrepository.ts">lumisafe/app/src/infrastructure/http/HttpAuthRepository.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:23</code> — ecrit
+lumisafe.accessToken/refreshToken que plus aucun code ne lit depuis le
+passage a X-API-Key (HttpClient ne consomme plus de jeton) : ecriture
+morte dans un stockage non chiffre</p>
+<blockquote>
+<p>fix: supprimer ces ecritures ou reintroduire un vrai flux de
+jeton</p>
+</blockquote>
+<p><span class="sev-warn">WARN</span> <code>:18</code> — appelle
+/api/auth/login et /api/auth/me (ligne 35), routes inexistantes cote
+Python (api/main.py n’expose que /health, /status, /events,
+/events/latest) : la connexion echoue systematiquement hors mode
+mock</p>
+<h3 id="lumisafeappsrcinfrastructurehttphttplampadairerepository.ts">lumisafe/app/src/infrastructure/http/HttpLampadaireRepository.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:29</code> — derniereMaj
+vaut ’’ quand aucun evenement motion n’existe encore : chaine non
+conforme au contrat ISO 8601 de l’entite. LATENT aujourd’hui (grep
+verifie : derniereMaj n’est rendu par aucune vue), casserait tout
+affichage de date le jour ou une vue l’utilise</p>
+<blockquote>
+<p>fix: rendre derniereMaj optionnel dans l’entite, ou retomber sur
+last_vandalism_at</p>
+</blockquote>
+<h3 id="lumisafeappsrcinfrastructurehttphttpincidentrepository.ts">lumisafe/app/src/infrastructure/http/HttpIncidentRepository.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:48</code> — acquitte force
+a false : le tri “non-acquittes d’abord” de ConsulterIncidents.ts:13
+devient inoperant face a l’API reelle</p>
+<h3 id="lumisafeappsrcpresentationpagescommandespage.vue-1">lumisafe/app/src/presentation/pages/CommandesPage.vue</h3>
+<p><span class="sev-warn">WARN</span> <code>:35</code> — cette page
+n’affiche jamais lampadaires.erreur, contrairement a
+Dashboard/Alertes/DetailCapteurs : face a l’API reelle, commander()
+retourne not_implemented et les trois boutons ne produisent AUCUN retour
+visible pour l’utilisateur</p>
+<blockquote>
+<p>fix: ajouter le bloc IonText d’erreur present sur les autres
+pages</p>
+</blockquote>
+<h3 id="lumisafeappsrcpresentationpagesalertespage.vue">lumisafe/app/src/presentation/pages/AlertesPage.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:41</code> — le bouton
+Acquitter reste toujours visible face a l’API reelle (acquitte force a
+false cote mapper) et son clic est sans effet (not_implemented)</p>
+<h3 id="lumisafeappsrcapplicationstoresauth.ts">lumisafe/app/src/application/stores/auth.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:27</code> — echec de
+restaurerSession silencieusement ignore : l’utilisateur est renvoye au
+login sans message ni trace</p>
+<h2 id="sécurité">Sécurité</h2>
+<h3 id="lumisafe_pirincludeconfig.h">Lumisafe_pir/include/config.h</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:19</code> —
+MQTT_PASSWORD en dur dans un header versionne : le vrai mot de passe
+partira dans git des que Cedric le renseignera (le Python a deja resolu
+ce point via variable d’environnement, config.py:22)</p>
+<blockquote>
+<p>fix: lire le secret depuis l’environnement (getenv) ou un fichier non
+versionne inclus au build</p>
+</blockquote>
+<h3 id="lumisafe_pythonapimain.py">lumisafe_python/api/main.py</h3>
+<p><span class="sev-warn">WARN</span> <code>:44</code> — CORS
+allow_origins=[“*”] : n’importe quelle origine peut lire les reponses de
+l’API si elle detient la cle ; documente comme provisoire mais present
+dans le code livre</p>
+<blockquote>
+<p>fix: restreindre a l’origine reelle du dashboard des qu’elle est
+connue</p>
+</blockquote>
+<h3 id="lumisafeappsrcsharedconfig.ts">lumisafe/app/src/shared/config.ts</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:17</code> — la cle
+API est embarquee EN CLAIR dans le bundle client (artefact : build avec
+VITE_API_KEY=SECRET_SENTINEL_abc123 -&gt;
+apiKey:“SECRET_SENTINEL_abc123” dans
+dist-probe/assets/index-C3MT8IXD.js). Le prefixe VITE_ signifie
+precisement “expose au client”. Quiconque ouvre l’APK ou le JS servi
+obtient un acces total a l’API</p>
+<blockquote>
+<p>fix: la cle ne doit pas transiter par le client – soit un vrai flux
+d’auth (login -&gt; jeton court cote Python), soit un reverse-proxy sur
+le Pi qui detient la cle et authentifie l’app autrement</p>
+</blockquote>
+<h3 id="lumisafeappsrcinfrastructurecapacitorcapacitorsecurestore.ts">lumisafe/app/src/infrastructure/capacitor/CapacitorSecureStore.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:6</code> — <span class="citation" data-cites="capacitor/preferences">@capacitor/preferences</span> n’est
+pas chiffre (note deja presente dans le code) : tout secret ecrit la est
+lisible sur un appareil compromis</p>
+<h3 id="lumisafeappsrcinfrastructurecapacitorcapacitornotificationservice.ts">lumisafe/app/src/infrastructure/capacitor/CapacitorNotificationService.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:23</code> — payload push
+distant caste en Incident sans validation ; les data payloads FCM/APNs
+sont des chaines, donc acquitte vaudra “false” (truthy) et non un
+booleen</p>
+<blockquote>
+<p>fix: valider et convertir explicitement les champs avant de les
+passer au domaine</p>
+</blockquote>
+</body>
+</html>

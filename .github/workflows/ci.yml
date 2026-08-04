@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  application:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: lumisafe/app
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: npm
+          cache-dependency-path: lumisafe/app/package-lock.json
+
+      - name: Installer les dépendances
+        run: npm ci
+
+      - name: Vérifier les types
+        run: npx vue-tsc --noEmit
+
+      - name: Tests unitaires
+        run: npx vitest run
+
+      # `npm run build` enchaîne vue-tsc puis vite build.
+      - name: Construire
+        run: npm run build
+
+      # Un build par défaut part en mode maquette : la couche HTTP est alors éliminée
+      # du bundle par rollup, et un build vert ne prouve rien sur ce code. On construit
+      # donc aussi en mode réel pour que les adaptateurs soient réellement compilés.
+      - name: Construire en mode réel (adaptateurs HTTP inclus)
+        run: npx vite build --outDir dist-reel
+        env:
+          VITE_USE_MOCKS: 'false'
+
+      # Garde-fou : aucune clé ne doit se retrouver en clair dans le bundle livré.
+      # Les variables VITE_* sont inlinées dans le JavaScript ; ce contrôle échoue
+      # si quelqu'un réintroduit un secret par la configuration.
+      - name: Vérifier qu'aucune clé n'est embarquée dans le bundle
+        env:
+          VITE_USE_MOCKS: 'false'
+          VITE_API_KEY: SENTINELLE_NE_DOIT_PAS_APPARAITRE
+        run: |
+          npx vite build --outDir dist-sentinelle
+          if grep -rq 'SENTINELLE_NE_DOIT_PAS_APPARAITRE' dist-sentinelle/; then
+            echo "::error::Une variable VITE_* est inlinée en clair dans le bundle. La clé API doit être saisie à la connexion, jamais passée par la configuration."
+            exit 1
+          fi
+          echo "aucun secret embarqué dans le bundle"

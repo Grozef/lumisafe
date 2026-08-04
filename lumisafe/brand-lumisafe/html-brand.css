@@ -1,0 +1,70 @@
+/* Kit de marque LumiSafe — repris du visuel de couverture de la présentation Team-Rocket */
+
+.ls-cover {
+  background: #263139;
+  color: #f4f5f6;
+  padding: 3.2rem 3rem 2.8rem;
+  margin: 0 0 2.5rem;
+  border-radius: 6px;
+  border-left: 5px solid #c9a96a;
+  position: relative;
+  overflow: hidden;
+}
+
+/* liseré diagonal évoquant la couverture */
+.ls-cover::after {
+  content: "";
+  position: absolute;
+  top: 0; right: 0; bottom: 0;
+  width: 34%;
+  background: #2c3843;
+  clip-path: polygon(38% 0, 100% 0, 100% 100%, 0 100%);
+  z-index: 0;
+}
+.ls-cover > * { position: relative; z-index: 1; }
+
+.ls-monogram { margin-bottom: 2.4rem; }
+.ls-tr {
+  display: block;
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 1.7rem;
+  letter-spacing: 0.04em;
+  color: #c9a96a;
+  line-height: 1;
+}
+.ls-team {
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.8rem;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: #8a97a1;
+}
+
+.ls-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-weight: 700;
+  font-size: 3.4rem;
+  line-height: 1.05;
+  color: #ffffff;
+  margin-bottom: 1rem;
+}
+
+.ls-tagline {
+  font-style: italic;
+  font-size: 1.15rem;
+  color: #c3ccd3;
+  max-width: 46ch;
+  margin-bottom: 1.6rem;
+}
+
+.ls-sub {
+  font-size: 0.85rem;
+  letter-spacing: 0.02em;
+  color: #7f8c96;
+}
+
+@media print {
+  .ls-cover { break-after: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+}

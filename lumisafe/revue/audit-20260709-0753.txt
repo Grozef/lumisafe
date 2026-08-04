@@ -1,0 +1,34 @@
+[CLEAN][WARN]    app/src/infrastructure/http/HttpClient.ts:6 -- CLE_TOKEN 'lumisafe.accessToken' dupliqué avec HttpAuthRepository.ts:7 ; si l'un change, l'autre lit une clé morte en silence
+  -> fix: exporter les clés de stockage depuis un shared/storageKeys.ts unique
+[CLEAN][WARN]    app/src/presentation/pages/CommandesPage.vue:1 -- page injoignable : aucun lien de navigation vers /commandes dans toute l'app (le Dashboard ne propose qu'Alertes)
+  -> fix: bouton ou tab vers /commandes depuis le Dashboard
+[CLEAN][INFO]    app/src/presentation/pages/CommandesPage.vue:5 -- IonButtons importé deux fois (IonButtons + alias IonBtns)
+[CLEAN][INFO]    app/src/application/stores/lampadaires.ts:13 -- boilerplate chargement/erreur répété à l'identique dans les 4 stores ; composable useAsyncState à extraire si ça grossit
+[CLEAN][INFO]    app/src/presentation/router/index.ts:5 -- pas de route catch-all 404
+[CLEAN][INFO]    app/src/application/stores/auth.ts:30 -- logout défini mais jamais appelé depuis l'UI (aucun bouton de déconnexion)
+[PERF][WARN]     app/src/infrastructure/http/HttpClient.ts:17 -- connectivity.resolve() relancé à CHAQUE requête ; en mode cloud, chaque appel paie le ping LAN (timeout 1,5 s) avant de partir
+  -> fix: mettre la Connectivite en cache, invalider via onChange
+[PERF][INFO]     app/src/presentation/pages/DashboardPage.vue:25 -- onMounted + onIonViewDidEnter déclenchent un double chargement au premier affichage
+  -> fix: garder onIonViewDidEnter seul
+[REFACTO][WARN]  app/src/shared/di.ts:92 -- container singleton importé directement par les stores : couplage global, impossible d'injecter des fakes dans les tests de stores (le commentaire clean-archi promet l'inverse)
+  -> fix: provide/inject ou setContainer() surchargeable en test
+[REFACTO][WARN]  app/src/shared/di.ts:50 -- port NotificationService/CapacitorNotificationService jamais câblé dans le container : requestPermission jamais appelé, push natif inerte
+  -> fix: binder notifications dans build() + requestPermission au démarrage natif
+[REFACTO][INFO]  app/src/domain/ports/ConnectivityResolver.ts:15 -- onChange (idem NotificationService.onIncident) retourne void alors que RealtimeGateway.subscribe retourne un Desabonnement : API d'abonnement incohérente entre ports
+[REFACTO][INFO]  app/src/App.vue:14 -- seuls les événements 'incident' sont ingérés ; 'lampadaire' et 'capteur' ignorés (le dashboard temps réel du plan n'est pas branché)
+[BUG][CRITIQUE]  app/src/presentation/router/index.ts:39 -- garde exécutée avant auth.restaurer() (lancé dans App.vue onMounted, après mount) : au démarrage avec session valide, estConnecte=false et l'utilisateur atterrit TOUJOURS sur /login ; la restauration de session ne produit jamais rien
+  -> fix: await restaurer() avant router.isReady()/mount, ou garde async qui attend l'init auth
+[BUG][WARN]      app/src/infrastructure/http/HttpClient.ts:24 -- fetch sans timeout : requête suspendue indéfiniment sur réseau dégradé (pingLan a un AbortController, pas les vraies requêtes)
+  -> fix: AbortController + timeout sur request()
+[BUG][WARN]      app/src/presentation/pages/DetailCapteursPage.vue:24 -- onMounted seul : Ionic met les vues en cache, naviguer vers un autre device réutilise l'instance et affiche les mesures de l'ancien
+  -> fix: onIonViewWillEnter(() => capteurs.charger(deviceId.value)) ou watch sur route.params.deviceId
+[BUG][WARN]      app/src/infrastructure/http/HttpAuthRepository.ts:24 -- refreshToken stocké mais aucun flux de refresh ni traitement global du 401 : à l'expiration du jeton, toutes les requêtes tombent en 'unauthorized' sans retour au login
+[BUG][WARN]      app/src/infrastructure/capacitor/CapacitorNotificationService.ts:23 -- payload push casté en Incident après vérification de 2 champs seulement ; severite/type manquants cassent l'UI (couleurSeverite[undefined])
+  -> fix: garde de type complète avant d'appeler le handler
+[BUG][INFO]      app/src/infrastructure/mocks/MockAuthRepository.ts:28 -- JSON.parse sans try/catch : valeur corrompue = rejection non gérée qui remonte dans restaurer()
+[BUG][INFO]      app/src/application/stores/incidents.ts:29 -- erreur posée par acquitter (idem commander dans lampadaires.ts:28) jamais effacée au succès suivant : message d'erreur périmé affiché
+[BUG][INFO]      app/src/App.vue:14 -- Desabonnement retourné par subscribe() jamais conservé ; bénin à la racine mais le pattern sera copié ailleurs
+[SECU][WARN]     app/src/infrastructure/capacitor/CapacitorSecureStore.ts:6 -- jetons dans @capacitor/preferences NON chiffré (assumé en commentaire) : à remplacer par Keychain/Keystore avant toute build de production
+[SECU][WARN]     app/src/infrastructure/http/HttpClient.ts:28 -- le même accessToken backend est envoyé à la cible LAN ; le plan (Partie 1 §4) prévoit un token scopé App->Pi : un faux Pi répondant sur lumisafe.local capterait le jeton cloud
+  -> fix: jeton distinct/scopé pour la base LAN
+[SECU][INFO]     app/src/presentation/router/index.ts:39 -- aucun gating par rôle (le plan exige agent/exploitant/admin) : /commandes accessible à tout connecté ; l'authz réelle devra de toute façon vivre côté API

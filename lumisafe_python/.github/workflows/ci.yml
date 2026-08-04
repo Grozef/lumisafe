@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  verification:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Installer les dépendances
+        run: pip install -r requirements.txt
+
+      - name: Compiler tous les modules
+        run: python -m compileall lumisafe api main.py
+
+      # Le contrat OpenAPI commité doit refléter le code. S'il diverge, une route a
+      # été ajoutée ou retirée sans régénérer openapi.json — c'est exactement l'écart
+      # qui avait laissé l'application mobile appeler des routes inexistantes.
+      - name: Vérifier que le contrat OpenAPI est à jour
+        run: |
+          python scripts/export_openapi.py
+          git diff --exit-code openapi.json \
+            || { echo "::error::openapi.json ne correspond plus au code. Lance 'python scripts/export_openapi.py' et commite le résultat."; exit 1; }
+
+      # Vérifie la règle qui a coûté le plus cher : les capteurs publient en continu,
+      # seules les transitions doivent déclencher une action.
+      - name: Vérifier le filtre de transition du vandalisme
+        run: |
+          python - <<'PY'
+          from lumisafe.vandalism_handler import VandalismHandler
+          h = VandalismHandler()
+          actions = sum(h.handle_sound(v).changed for v in [75.0] * 10 + [40.0] * 10)
+          assert actions == 2, f"attendu 2 transitions sur 20 lectures, obtenu {actions}"
+          print("filtre de transition OK : 20 lectures -> 2 actions")
+          PY

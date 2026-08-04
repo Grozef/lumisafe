@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml">
+<head>
+  <meta charset="utf-8" />
+  <meta name="generator" content="pandoc" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes" />
+  <title>Audit complet — LumiSafe app mobile</title>
+  <style>
+
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+
+ul.task-list[class]{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+font-size: inherit;
+width: 0.8em;
+margin: 0 0.8em 0.2em -1.6em;
+vertical-align: middle;
+}
+.display.math{display: block; text-align: center; margin: 0.5rem auto;}
+</style>
+  <style type="text/css">
+:root {
+--fg: #1f2328;
+--muted: #57606a;
+--bg: #ffffff;
+--border: #d0d7de;
+--code-bg: #f6f8fa;
+--link: #0969da;
+--crit: #c0392b;
+--warn: #b7791f;
+--info: #0969da;
+}
+@media (prefers-color-scheme: dark) {
+:root {
+--fg: #e6edf3;
+--muted: #9198a1;
+--bg: #0d1117;
+--border: #30363d;
+--code-bg: #161b22;
+--link: #4493f8;
+--crit: #e5534b;
+--warn: #d29922;
+--info: #4493f8;
+}
+}
+html { -webkit-text-size-adjust: 100%; }
+body {
+font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+color: var(--fg);
+background: var(--bg);
+line-height: 1.6;
+max-width: 860px;
+margin: 0 auto;
+padding: 2.5rem 1.25rem 5rem;
+font-size: 16px;
+}
+h1, h2, h3, h4 { line-height: 1.25; margin-top: 1.8em; margin-bottom: .6em; font-weight: 600; }
+h1 { font-size: 2rem; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+h2 { font-size: 1.5rem; border-bottom: 1px solid var(--border); padding-bottom: .3em; }
+h3 { font-size: 1.2rem; }
+h1:first-child, h1.title { margin-top: 0; }
+p, ul, ol { margin: .6em 0; }
+a { color: var(--link); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+h2 > a, h3 > a { color: inherit; }
+h2:hover::after, h3:hover::after { content: " #"; color: var(--muted); font-weight: 400; }
+
+code {
+font-family: ui-monospace, SFMono-Regular, "SF Mono", Consolas, "Liberation Mono", monospace;
+font-size: .88em;
+background: var(--code-bg);
+padding: .15em .4em;
+border-radius: 6px;
+}
+pre {
+background: var(--code-bg);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: 1rem;
+overflow-x: auto;
+line-height: 1.45;
+}
+pre code { background: none; padding: 0; font-size: .85em; }
+
+blockquote {
+margin: .6em 0;
+padding: .2em 1em;
+color: var(--muted);
+border-left: 4px solid var(--border);
+}
+table { border-collapse: collapse; width: 100%; margin: 1em 0; display: block; overflow-x: auto; }
+th, td { border: 1px solid var(--border); padding: .5em .75em; text-align: left; }
+th { background: var(--code-bg); }
+hr { border: none; border-top: 1px solid var(--border); margin: 2em 0; }
+
+nav#TOC {
+background: var(--code-bg);
+border: 1px solid var(--border);
+border-radius: 8px;
+padding: .75rem 1.25rem;
+margin: 1.5em 0;
+font-size: .95em;
+}
+nav#TOC > ul { margin: 0; }
+
+.sev-critique, .sev-warn, .sev-info {
+display: inline-block;
+font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+font-size: .72em;
+font-weight: 700;
+letter-spacing: .03em;
+color: #fff;
+padding: .15em .55em;
+border-radius: 5px;
+vertical-align: middle;
+margin-right: .35em;
+}
+.sev-critique { background: var(--crit); }
+.sev-warn { background: var(--warn); }
+.sev-info { background: var(--info); }
+</style>
+</head>
+<body>
+<nav id="TOC" role="doc-toc">
+<ul>
+<li><a href="#clean-code" id="toc-clean-code">Clean code</a>
+<ul>
+<li><a href="#appsrcinfrastructurehttphttpclient.ts" id="toc-appsrcinfrastructurehttphttpclient.ts">app/src/infrastructure/http/HttpClient.ts</a></li>
+<li><a href="#appsrcpresentationpagescommandespage.vue" id="toc-appsrcpresentationpagescommandespage.vue">app/src/presentation/pages/CommandesPage.vue</a></li>
+<li><a href="#appsrcapplicationstoreslampadaires.ts" id="toc-appsrcapplicationstoreslampadaires.ts">app/src/application/stores/lampadaires.ts</a></li>
+<li><a href="#appsrcpresentationrouterindex.ts" id="toc-appsrcpresentationrouterindex.ts">app/src/presentation/router/index.ts</a></li>
+<li><a href="#appsrcapplicationstoresauth.ts" id="toc-appsrcapplicationstoresauth.ts">app/src/application/stores/auth.ts</a></li>
+</ul></li>
+<li><a href="#performance" id="toc-performance">Performance</a>
+<ul>
+<li><a href="#appsrcinfrastructurehttphttpclient.ts-1" id="toc-appsrcinfrastructurehttphttpclient.ts-1">app/src/infrastructure/http/HttpClient.ts</a></li>
+<li><a href="#appsrcpresentationpagesdashboardpage.vue" id="toc-appsrcpresentationpagesdashboardpage.vue">app/src/presentation/pages/DashboardPage.vue</a></li>
+</ul></li>
+<li><a href="#refacto" id="toc-refacto">Refacto</a>
+<ul>
+<li><a href="#appsrcshareddi.ts" id="toc-appsrcshareddi.ts">app/src/shared/di.ts</a></li>
+<li><a href="#appsrcdomainportsconnectivityresolver.ts" id="toc-appsrcdomainportsconnectivityresolver.ts">app/src/domain/ports/ConnectivityResolver.ts</a></li>
+<li><a href="#appsrcapp.vue" id="toc-appsrcapp.vue">app/src/App.vue</a></li>
+</ul></li>
+<li><a href="#bugs" id="toc-bugs">Bugs</a>
+<ul>
+<li><a href="#appsrcpresentationrouterindex.ts-1" id="toc-appsrcpresentationrouterindex.ts-1">app/src/presentation/router/index.ts</a></li>
+<li><a href="#appsrcinfrastructurehttphttpclient.ts-2" id="toc-appsrcinfrastructurehttphttpclient.ts-2">app/src/infrastructure/http/HttpClient.ts</a></li>
+<li><a href="#appsrcpresentationpagesdetailcapteurspage.vue" id="toc-appsrcpresentationpagesdetailcapteurspage.vue">app/src/presentation/pages/DetailCapteursPage.vue</a></li>
+<li><a href="#appsrcinfrastructurehttphttpauthrepository.ts" id="toc-appsrcinfrastructurehttphttpauthrepository.ts">app/src/infrastructure/http/HttpAuthRepository.ts</a></li>
+<li><a href="#appsrcinfrastructurecapacitorcapacitornotificationservice.ts" id="toc-appsrcinfrastructurecapacitorcapacitornotificationservice.ts">app/src/infrastructure/capacitor/CapacitorNotificationService.ts</a></li>
+<li><a href="#appsrcinfrastructuremocksmockauthrepository.ts" id="toc-appsrcinfrastructuremocksmockauthrepository.ts">app/src/infrastructure/mocks/MockAuthRepository.ts</a></li>
+<li><a href="#appsrcapplicationstoresincidents.ts" id="toc-appsrcapplicationstoresincidents.ts">app/src/application/stores/incidents.ts</a></li>
+<li><a href="#appsrcapp.vue-1" id="toc-appsrcapp.vue-1">app/src/App.vue</a></li>
+</ul></li>
+<li><a href="#sécurité" id="toc-sécurité">Sécurité</a>
+<ul>
+<li><a href="#appsrcinfrastructurecapacitorcapacitorsecurestore.ts" id="toc-appsrcinfrastructurecapacitorcapacitorsecurestore.ts">app/src/infrastructure/capacitor/CapacitorSecureStore.ts</a></li>
+<li><a href="#appsrcinfrastructurehttphttpclient.ts-3" id="toc-appsrcinfrastructurehttphttpclient.ts-3">app/src/infrastructure/http/HttpClient.ts</a></li>
+<li><a href="#appsrcpresentationrouterindex.ts-2" id="toc-appsrcpresentationrouterindex.ts-2">app/src/presentation/router/index.ts</a></li>
+</ul></li>
+</ul>
+</nav>
+<h2 id="clean-code">Clean code</h2>
+<h3 id="appsrcinfrastructurehttphttpclient.ts">app/src/infrastructure/http/HttpClient.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:6</code> — CLE_TOKEN
+‘lumisafe.accessToken’ dupliqué avec HttpAuthRepository.ts:7 ; si l’un
+change, l’autre lit une clé morte en silence</p>
+<blockquote>
+<p>fix: exporter les clés de stockage depuis un shared/storageKeys.ts
+unique</p>
+</blockquote>
+<h3 id="appsrcpresentationpagescommandespage.vue">app/src/presentation/pages/CommandesPage.vue</h3>
+<p><span class="sev-warn">WARN</span> <code>:1</code> — page injoignable
+: aucun lien de navigation vers /commandes dans toute l’app (le
+Dashboard ne propose qu’Alertes)</p>
+<blockquote>
+<p>fix: bouton ou tab vers /commandes depuis le Dashboard</p>
+</blockquote>
+<p><span class="sev-info">INFO</span> <code>:5</code> — IonButtons
+importé deux fois (IonButtons + alias IonBtns)</p>
+<h3 id="appsrcapplicationstoreslampadaires.ts">app/src/application/stores/lampadaires.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:13</code> — boilerplate
+chargement/erreur répété à l’identique dans les 4 stores ; composable
+useAsyncState à extraire si ça grossit</p>
+<h3 id="appsrcpresentationrouterindex.ts">app/src/presentation/router/index.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:5</code> — pas de route
+catch-all 404</p>
+<h3 id="appsrcapplicationstoresauth.ts">app/src/application/stores/auth.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:30</code> — logout défini
+mais jamais appelé depuis l’UI (aucun bouton de déconnexion)</p>
+<h2 id="performance">Performance</h2>
+<h3 id="appsrcinfrastructurehttphttpclient.ts-1">app/src/infrastructure/http/HttpClient.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:17</code> —
+connectivity.resolve() relancé à CHAQUE requête ; en mode cloud, chaque
+appel paie le ping LAN (timeout 1,5 s) avant de partir</p>
+<blockquote>
+<p>fix: mettre la Connectivite en cache, invalider via onChange</p>
+</blockquote>
+<h3 id="appsrcpresentationpagesdashboardpage.vue">app/src/presentation/pages/DashboardPage.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:25</code> — onMounted +
+onIonViewDidEnter déclenchent un double chargement au premier
+affichage</p>
+<blockquote>
+<p>fix: garder onIonViewDidEnter seul</p>
+</blockquote>
+<h2 id="refacto">Refacto</h2>
+<h3 id="appsrcshareddi.ts">app/src/shared/di.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:92</code> — container
+singleton importé directement par les stores : couplage global,
+impossible d’injecter des fakes dans les tests de stores (le commentaire
+clean-archi promet l’inverse)</p>
+<blockquote>
+<p>fix: provide/inject ou setContainer() surchargeable en test</p>
+</blockquote>
+<p><span class="sev-warn">WARN</span> <code>:50</code> — port
+NotificationService/CapacitorNotificationService jamais câblé dans le
+container : requestPermission jamais appelé, push natif inerte</p>
+<blockquote>
+<p>fix: binder notifications dans build() + requestPermission au
+démarrage natif</p>
+</blockquote>
+<h3 id="appsrcdomainportsconnectivityresolver.ts">app/src/domain/ports/ConnectivityResolver.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:15</code> — onChange (idem
+NotificationService.onIncident) retourne void alors que
+RealtimeGateway.subscribe retourne un Desabonnement : API d’abonnement
+incohérente entre ports</p>
+<h3 id="appsrcapp.vue">app/src/App.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:14</code> — seuls les
+événements ‘incident’ sont ingérés ; ‘lampadaire’ et ‘capteur’ ignorés
+(le dashboard temps réel du plan n’est pas branché)</p>
+<h2 id="bugs">Bugs</h2>
+<h3 id="appsrcpresentationrouterindex.ts-1">app/src/presentation/router/index.ts</h3>
+<p><span class="sev-critique">CRITIQUE</span> <code>:39</code> — garde
+exécutée avant auth.restaurer() (lancé dans App.vue onMounted, après
+mount) : au démarrage avec session valide, estConnecte=false et
+l’utilisateur atterrit TOUJOURS sur /login ; la restauration de session
+ne produit jamais rien</p>
+<blockquote>
+<p>fix: await restaurer() avant router.isReady()/mount, ou garde async
+qui attend l’init auth</p>
+</blockquote>
+<h3 id="appsrcinfrastructurehttphttpclient.ts-2">app/src/infrastructure/http/HttpClient.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:24</code> — fetch sans
+timeout : requête suspendue indéfiniment sur réseau dégradé (pingLan a
+un AbortController, pas les vraies requêtes)</p>
+<blockquote>
+<p>fix: AbortController + timeout sur request()</p>
+</blockquote>
+<h3 id="appsrcpresentationpagesdetailcapteurspage.vue">app/src/presentation/pages/DetailCapteursPage.vue</h3>
+<p><span class="sev-warn">WARN</span> <code>:24</code> — onMounted seul
+: Ionic met les vues en cache, naviguer vers un autre device réutilise
+l’instance et affiche les mesures de l’ancien</p>
+<blockquote>
+<p>fix: onIonViewWillEnter(() =&gt; capteurs.charger(deviceId.value)) ou
+watch sur route.params.deviceId</p>
+</blockquote>
+<h3 id="appsrcinfrastructurehttphttpauthrepository.ts">app/src/infrastructure/http/HttpAuthRepository.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:24</code> — refreshToken
+stocké mais aucun flux de refresh ni traitement global du 401 : à
+l’expiration du jeton, toutes les requêtes tombent en ‘unauthorized’
+sans retour au login</p>
+<h3 id="appsrcinfrastructurecapacitorcapacitornotificationservice.ts">app/src/infrastructure/capacitor/CapacitorNotificationService.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:23</code> — payload push
+casté en Incident après vérification de 2 champs seulement ;
+severite/type manquants cassent l’UI (couleurSeverite[undefined])</p>
+<blockquote>
+<p>fix: garde de type complète avant d’appeler le handler</p>
+</blockquote>
+<h3 id="appsrcinfrastructuremocksmockauthrepository.ts">app/src/infrastructure/mocks/MockAuthRepository.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:28</code> — JSON.parse sans
+try/catch : valeur corrompue = rejection non gérée qui remonte dans
+restaurer()</p>
+<h3 id="appsrcapplicationstoresincidents.ts">app/src/application/stores/incidents.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:29</code> — erreur posée
+par acquitter (idem commander dans lampadaires.ts:28) jamais effacée au
+succès suivant : message d’erreur périmé affiché</p>
+<h3 id="appsrcapp.vue-1">app/src/App.vue</h3>
+<p><span class="sev-info">INFO</span> <code>:14</code> — Desabonnement
+retourné par subscribe() jamais conservé ; bénin à la racine mais le
+pattern sera copié ailleurs</p>
+<h2 id="sécurité">Sécurité</h2>
+<h3 id="appsrcinfrastructurecapacitorcapacitorsecurestore.ts">app/src/infrastructure/capacitor/CapacitorSecureStore.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:6</code> — jetons dans
+<span class="citation" data-cites="capacitor/preferences">@capacitor/preferences</span> NON
+chiffré (assumé en commentaire) : à remplacer par Keychain/Keystore
+avant toute build de production</p>
+<h3 id="appsrcinfrastructurehttphttpclient.ts-3">app/src/infrastructure/http/HttpClient.ts</h3>
+<p><span class="sev-warn">WARN</span> <code>:28</code> — le même
+accessToken backend est envoyé à la cible LAN ; le plan (Partie 1 §4)
+prévoit un token scopé App-&gt;Pi : un faux Pi répondant sur
+lumisafe.local capterait le jeton cloud</p>
+<blockquote>
+<p>fix: jeton distinct/scopé pour la base LAN</p>
+</blockquote>
+<h3 id="appsrcpresentationrouterindex.ts-2">app/src/presentation/router/index.ts</h3>
+<p><span class="sev-info">INFO</span> <code>:39</code> — aucun gating
+par rôle (le plan exige agent/exploitant/admin) : /commandes accessible
+à tout connecté ; l’authz réelle devra de toute façon vivre côté API</p>
+</body>
+</html>

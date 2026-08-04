@@ -1,0 +1,42 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  compilation:
+    runs-on: ubuntu-latest
+
+    # Conteneur épinglé en 22.04 VOLONTAIREMENT, pas par confort.
+    # Ubuntu 22.04 fournit libgpiod 1.6.3 (API v1) ; Ubuntu 24.04 fournit libgpiod
+    # 2.1.2 (API v2), une réécriture qui a supprimé gpiod_chip_open_by_name(),
+    # struct gpiod_line, gpiod_line_request_input() et gpiod_line_get_value() —
+    # exactement ce qu'utilisent src/gpio_sensor.c et src/led_actuator.c.
+    # Sur ubuntu-latest, la compilation échouerait sur des symboles absents.
+    # Un conteneur reste stable même quand GitHub retire une image de runner.
+    container: ubuntu:22.04
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Installer la chaîne de compilation
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential libgpiod-dev libmosquitto-dev
+
+      - name: Version de libgpiod utilisée
+        run: dpkg-query -W -f='libgpiod-dev ${Version}\n' libgpiod-dev
+
+      - name: Compiler
+        run: make
+
+      - name: Vérifier que le binaire est produit
+        run: test -x lumisafe_pir && echo "binaire lumisafe_pir produit"
+
+      - name: Compiler sans avertissement toléré
+        run: |
+          make clean
+          make CFLAGS="-Wall -Wextra -Werror -O2 -Iinclude"

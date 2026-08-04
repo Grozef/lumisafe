@@ -1,0 +1,58 @@
+[CLEAN][INFO]     Lumisafe_pir/src/main.c:58 -- led_set(false) redondant : led_cleanup() eteint deja la LED (led_actuator.c:39)
+[CLEAN][INFO]     lumisafe_python/lumisafe/motion_handler.py:32 -- TODO obsolete : la logique vandalisme existe dans vandalism_handler.py
+[CLEAN][INFO]     lumisafe_python/lumisafe/vandalism_handler.py:45 -- TODO obsolete : l'historique existe dans event_store.py
+[PERF][CRITIQUE]  lumisafe_python/main.py:46 -- publish_alert_command appele a CHAQUE lecture capteur, pas seulement sur transition. LATENT aujourd'hui (grep verifie : le C ne publie que TOPIC_MOTION, aucun publisher sound/vibration n'existe) mais se declenche des la 1re simulation mosquitto_pub du README section 7, et en continu a 2-5 Hz des que Cedric implemente CONTRACT_CAPTEURS.md
+  -> fix: n'agir que sur changement d'etat (comparer a l'etat precedent avant de publier), comme le fait deja le C (main.c:47)
+[PERF][CRITIQUE]  lumisafe_python/main.py:50 -- record_vandalism appele a CHAQUE lecture capteur. Meme condition de declenchement que le finding precedent : une fois les capteurs branches a 2-5 Hz, ~200-400k lignes SQLite/jour pour une poignee d'evenements reels
+  -> fix: n'historiser que les transitions (decision.capture_photo ou changement de alert_active)
+[PERF][WARN]      lumisafe_python/lumisafe/event_store.py:68 -- nouvelle connexion SQLite ouverte/fermee a chaque operation ; couple au point ci-dessus = 2-5 connexions/s
+  -> fix: connexion unique reutilisee (check_same_thread=False + le _write_lock deja present)
+[PERF][INFO]      lumisafe_python/lumisafe/event_store.py:128 -- get_status fait 2 requetes ORDER BY id DESC filtrees par event_type ; idx_events_type seul ne couvre pas le tri
+  -> fix: index composite (event_type, id)
+[REFACTO][INFO]   Lumisafe_pir/src/led_actuator.c:10 -- le chip GPIO est ouvert une 2e fois (deja ouvert dans gpio_sensor.c:10) : deux handles sur le meme chip
+[BUG][CRITIQUE]   Lumisafe_pir/src/mqtt_client.c:67 -- code retour de mosquitto_loop ignore et aucune reconnexion : si le broker tombe, le C cesse silencieusement de publier les mouvements jusqu'au redemarrage du service
+  -> fix: tester le rc et appeler mosquitto_reconnect() en cas d'erreur
+[BUG][CRITIQUE]   Lumisafe_pir/src/main.c:43 -- aucun mosquitto_subscribe cote C : les commandes publiees par Python sur commands/light (main.py:26) ne sont consommees par personne ; la LED est pilotee en local (main.c:48), la boucle metier Python n'a aucun effet reel
+  -> fix: souscrire a lumisafe/lamppost1/commands/light et piloter la LED depuis le callback, ou acter que le C reste autonome et retirer la publication cote Python
+[BUG][WARN]       lumisafe_python/lumisafe/camera_controller.py:68 -- horodatage du nom de fichier en heure LOCALE alors que event_store.py:103 stocke en UTC : photo_path et created_at du meme evenement ne concordent pas hors UTC
+  -> fix: datetime.now(timezone.utc)
+[BUG][WARN]       lumisafe_python/lumisafe/mqtt_client.py:63 -- abonnement a sound/vibration meme quand le callback est None : les messages sont recus puis silencieusement jetes (_handle_message ne matche pas)
+  -> fix: ne souscrire que si le callback correspondant est fourni
+[BUG][INFO]       Lumisafe_pir/src/gpio_sensor.c:25 -- chip ferme sur le chemin d'erreur mais le pointeur statique reste non-NULL (idem led_actuator.c:25) : sensor_cleanup() sur ce pointeur serait un use-after-free si l'appelant ne sortait pas immediatement
+  -> fix: chip = NULL apres gpiod_chip_close
+[BUG][INFO]       lumisafe_python/api/auth.py:34 -- secrets.compare_digest leve TypeError si la cle recue contient du non-ASCII -> 500 au lieu de 401
+  -> fix: encoder les deux operandes en bytes avant comparaison
+[BUG][INFO]       lumisafe_python/main.py:26 -- publish_light_command appele meme sans changement d'etat ; sans effet visible aujourd'hui (le C ne publie que sur transition) mais fragile si la frequence cote C change
+[SECU][CRITIQUE]  Lumisafe_pir/include/config.h:19 -- MQTT_PASSWORD en dur dans un header versionne : le vrai mot de passe partira dans git des que Cedric le renseignera (le Python a deja resolu ce point via variable d'environnement, config.py:22)
+  -> fix: lire le secret depuis l'environnement (getenv) ou un fichier non versionne inclus au build
+[SECU][WARN]      lumisafe_python/api/main.py:44 -- CORS allow_origins=["*"] : n'importe quelle origine peut lire les reponses de l'API si elle detient la cle ; documente comme provisoire mais present dans le code livre
+  -> fix: restreindre a l'origine reelle du dashboard des qu'elle est connue
+[CLEAN][INFO]     lumisafe/app/src/infrastructure/mocks/fixtures.ts:8 -- now() evalue a l'import : tous les horodatages de demo sont figes au chargement du module
+[CLEAN][INFO]     lumisafe/app/src/domain/usecases/ConsulterIncidents.spec.ts:1 -- seul test de toute l'app ; les mappers toLampadaire/toIncident (la couche d'articulation avec l'API Python) n'ont aucun test
+[CLEAN][INFO]     lumisafe/app/src/domain/entities/Utilisateur.ts:19 -- Session porte un refreshToken mais aucun mecanisme de refresh n'existe dans le code
+[PERF][WARN]      lumisafe/app/src/infrastructure/connectivity/CapacitorConnectivityResolver.ts:13 -- resolve() est appele a CHAQUE requete (HttpClient.ts:14) et declenche un ping /health avec timeout 1,5s : chaque appel API coute un aller-retour supplementaire
+  -> fix: mettre la connectivite en cache et l'invalider via onChange() plutot que de re-resoudre par requete
+[REFACTO][INFO]   lumisafe/app/src/shared/di.ts:92 -- container construit au moment de l'import : impossible de reconfigurer les adaptateurs dans un test sans recharger le module
+[BUG][WARN]       lumisafe/app/src/shared/di.ts:59 -- VITE_USE_MOCKS non defini se replie sur 'true' : rollup elimine alors toute la branche HTTP du bundle livre (artefact : 'X-API-Key' absent de dist/ apres npm run build, present apres build avec VITE_USE_MOCKS=false). Un build vert ne prouve rien sur le code HTTP, et un deploiement qui oublie la variable livre une app 100% mockee
+  -> fix: inverser le defaut en production, ou echouer le build si VITE_USE_MOCKS n'est pas explicitement defini
+[BUG][WARN]       lumisafe/app/src/infrastructure/http/HttpAuthRepository.ts:23 -- ecrit lumisafe.accessToken/refreshToken que plus aucun code ne lit depuis le passage a X-API-Key (HttpClient ne consomme plus de jeton) : ecriture morte dans un stockage non chiffre
+  -> fix: supprimer ces ecritures ou reintroduire un vrai flux de jeton
+[BUG][WARN]       lumisafe/app/src/infrastructure/http/HttpAuthRepository.ts:18 -- appelle /api/auth/login et /api/auth/me (ligne 35), routes inexistantes cote Python (api/main.py n'expose que /health, /status, /events, /events/latest) : la connexion echoue systematiquement hors mode mock
+[BUG][INFO]       lumisafe/app/src/infrastructure/http/HttpLampadaireRepository.ts:29 -- derniereMaj vaut '' quand aucun evenement motion n'existe encore : chaine non conforme au contrat ISO 8601 de l'entite. LATENT aujourd'hui (grep verifie : derniereMaj n'est rendu par aucune vue), casserait tout affichage de date le jour ou une vue l'utilise
+  -> fix: rendre derniereMaj optionnel dans l'entite, ou retomber sur last_vandalism_at
+[BUG][WARN]       lumisafe/app/src/shared/di.ts:74 -- RealtimeGateway mocke meme hors mode mock : l'app injecte un faux incident toutes les 30s (MockRealtimeGateway.ts:11) y compris face a l'API reelle
+[BUG][INFO]       lumisafe/app/src/infrastructure/http/HttpIncidentRepository.ts:48 -- acquitte force a false : le tri "non-acquittes d'abord" de ConsulterIncidents.ts:13 devient inoperant face a l'API reelle
+[SECU][CRITIQUE]  lumisafe/app/src/shared/config.ts:17 -- la cle API est embarquee EN CLAIR dans le bundle client (artefact : build avec VITE_API_KEY=SECRET_SENTINEL_abc123 -> apiKey:"SECRET_SENTINEL_abc123" dans dist-probe/assets/index-C3MT8IXD.js). Le prefixe VITE_ signifie precisement "expose au client". Quiconque ouvre l'APK ou le JS servi obtient un acces total a l'API
+  -> fix: la cle ne doit pas transiter par le client -- soit un vrai flux d'auth (login -> jeton court cote Python), soit un reverse-proxy sur le Pi qui detient la cle et authentifie l'app autrement
+[SECU][WARN]      lumisafe/app/src/infrastructure/capacitor/CapacitorSecureStore.ts:6 -- @capacitor/preferences n'est pas chiffre (note deja presente dans le code) : tout secret ecrit la est lisible sur un appareil compromis
+[SECU][WARN]      lumisafe/app/src/infrastructure/capacitor/CapacitorNotificationService.ts:23 -- payload push distant caste en Incident sans validation ; les data payloads FCM/APNs sont des chaines, donc acquitte vaudra "false" (truthy) et non un booleen
+  -> fix: valider et convertir explicitement les champs avant de les passer au domaine
+[CLEAN][INFO]     lumisafe/app/src/domain/entities/Device.ts:5 -- entite Device/StatutDevice declaree mais importee nulle part (grep verifie sur src/) : code mort depuis le scaffold
+[CLEAN][INFO]     lumisafe/app/src/presentation/pages/CommandesPage.vue:5 -- IonButtons importe deux fois dans le meme import, une fois nominalement et une fois alias en IonBtns
+[CLEAN][INFO]     lumisafe/app/src/App.vue:12 -- abonnement au flux temps reel jamais resilie (la fonction de desabonnement retournee est ignoree)
+[PERF][WARN]      lumisafe/app/src/presentation/pages/DashboardPage.vue:25 -- onMounted(rafraichir) ET onIonViewDidEnter(rafraichir) declenchent tous deux au premier affichage : double chargement, 4 appels API la ou 2 suffisent
+  -> fix: ne garder que onIonViewDidEnter, qui couvre aussi les retours de navigation
+[BUG][WARN]       lumisafe/app/src/presentation/pages/CommandesPage.vue:35 -- cette page n'affiche jamais lampadaires.erreur, contrairement a Dashboard/Alertes/DetailCapteurs : face a l'API reelle, commander() retourne not_implemented et les trois boutons ne produisent AUCUN retour visible pour l'utilisateur
+  -> fix: ajouter le bloc IonText d'erreur present sur les autres pages
+[BUG][INFO]       lumisafe/app/src/presentation/pages/AlertesPage.vue:41 -- le bouton Acquitter reste toujours visible face a l'API reelle (acquitte force a false cote mapper) et son clic est sans effet (not_implemented)
+[BUG][INFO]       lumisafe/app/src/application/stores/auth.ts:27 -- echec de restaurerSession silencieusement ignore : l'utilisateur est renvoye au login sans message ni trace

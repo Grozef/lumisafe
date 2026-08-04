@@ -1,0 +1,457 @@
+{
+  "components": {
+    "schemas": {
+      "ErrorResponse": {
+        "properties": {
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail"
+        ],
+        "title": "ErrorResponse",
+        "type": "object"
+      },
+      "EventListResponse": {
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/EventOut"
+            },
+            "title": "Events",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "events"
+        ],
+        "title": "EventListResponse",
+        "type": "object"
+      },
+      "EventOut": {
+        "example": {
+          "alert_active": true,
+          "created_at": "2026-07-27T14:32:10.123456+00:00",
+          "detail": "son 72.4dB",
+          "event_type": "vandalism",
+          "id": 42,
+          "lamppost_id": "lamppost1",
+          "photo_path": "/home/pi/lumisafe/captures/20260727_143210_vandalism_sound.jpg"
+        },
+        "properties": {
+          "alert_active": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Applicable seulement aux events 'vandalism'",
+            "title": "Alert Active"
+          },
+          "created_at": {
+            "description": "Horodatage ISO 8601 UTC",
+            "title": "Created At",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Détail lisible, ex: 'son 72.4dB'",
+            "title": "Detail"
+          },
+          "event_type": {
+            "description": "'motion' ou 'vandalism'",
+            "title": "Event Type",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "integer"
+          },
+          "lamppost_id": {
+            "title": "Lamppost Id",
+            "type": "string"
+          },
+          "light_on": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Applicable seulement aux events 'motion'",
+            "title": "Light On"
+          },
+          "photo_path": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Chemin de la capture associée, si prise",
+            "title": "Photo Path"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "lamppost_id",
+          "event_type"
+        ],
+        "title": "EventOut",
+        "type": "object"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "title": "Detail",
+            "type": "array"
+          }
+        },
+        "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "StatusResponse": {
+        "properties": {
+          "alert_active": {
+            "title": "Alert Active",
+            "type": "boolean"
+          },
+          "lamppost_id": {
+            "title": "Lamppost Id",
+            "type": "string"
+          },
+          "last_motion_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Motion At"
+          },
+          "last_vandalism_at": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Vandalism At"
+          },
+          "light_on": {
+            "title": "Light On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "lamppost_id",
+          "light_on",
+          "alert_active"
+        ],
+        "title": "StatusResponse",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "title": "Location",
+            "type": "array"
+          },
+          "msg": {
+            "title": "Message",
+            "type": "string"
+          },
+          "type": {
+            "title": "Error Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError",
+        "type": "object"
+      }
+    }
+  },
+  "info": {
+    "contact": {
+      "name": "Thélia Beauzor"
+    },
+    "description": "Historique des événements du lampadaire connecté LumiSafe (détection de mouvement, vandalisme, captures photo associées). Toutes les routes sauf `/health` demandent une clé API dans le header `X-API-Key`.",
+    "title": "LumiSafe API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/events": {
+      "get": {
+        "operationId": "list_events_events_get",
+        "parameters": [
+          {
+            "description": "Filtre optionnel : 'motion' ou 'vandalism'",
+            "in": "query",
+            "name": "event_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "pattern": "^(motion|vandalism)$",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Filtre optionnel : 'motion' ou 'vandalism'",
+              "title": "Event Type"
+            }
+          },
+          {
+            "description": "Nombre max d'événements renvoyés (1-500)",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "description": "Nombre max d'événements renvoyés (1-500)",
+              "maximum": 500,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Clé API fournie par Thélia (voir README)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": true,
+            "schema": {
+              "description": "Clé API fournie par Thélia (voir README)",
+              "title": "X-Api-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventListResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Liste les événements récents, du plus récent au plus ancien",
+        "tags": [
+          "Événements"
+        ]
+      }
+    },
+    "/events/latest": {
+      "get": {
+        "operationId": "latest_event_events_latest_get",
+        "parameters": [
+          {
+            "description": "Clé API fournie par Thélia (voir README)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": true,
+            "schema": {
+              "description": "Clé API fournie par Thélia (voir README)",
+              "title": "X-Api-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EventOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Dernier événement enregistré, tous types confondus",
+        "tags": [
+          "Événements"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Vérifie que l'API répond",
+        "tags": [
+          "Santé"
+        ]
+      }
+    },
+    "/status": {
+      "get": {
+        "operationId": "get_status_status_get",
+        "parameters": [
+          {
+            "description": "Clé API fournie par Thélia (voir README)",
+            "in": "header",
+            "name": "x-api-key",
+            "required": true,
+            "schema": {
+              "description": "Clé API fournie par Thélia (voir README)",
+              "title": "X-Api-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusResponse"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "description": "Unauthorized"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "État courant du lampadaire (lumière allumée, alerte active)",
+        "tags": [
+          "Lampadaire"
+        ]
+      }
+    }
+  }
+}
