@@ -49,7 +49,7 @@ export class HttpClient {
 //   401/500 -> { "detail": "Clé API invalide." }                        (detail = chaîne)
 //   422     -> { "detail": [{ type, loc, msg, input }] }                (detail = liste)
 // Le 422 vient de la validation FastAPI, qui s'exécute AVANT la dépendance d'auth : un
-// header `X-API-Key` manquant (déclaré obligatoire, api/auth.py:23) ne peut donc PAS
+// header `X-API-Key` manquant (déclaré obligatoire, api/auth.py:25) ne peut donc PAS
 // produire un 401. On distingue les deux causes par `loc[0]` : 'header' = pas de clé
 // utilisable -> l'utilisateur doit se reconnecter ; 'query' = requête hors contrat, qui
 // est un défaut de l'app et non un problème d'authentification.

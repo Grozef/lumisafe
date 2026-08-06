@@ -141,7 +141,7 @@ Lecture du résultat de l'étape 3 :
   problème est côté application (section 4)
 - `count: 0` -> rien n'arrive du module C : reprendre aux sections 1 et 2
 - `500` -> `LUMISAFE_API_KEY` n'est pas exporté dans le shell qui lance uvicorn
-  (`lumisafe_python/api/auth.py:27-34`)
+  (`lumisafe_python/api/auth.py:27-33`)
 
 Swagger : `http://<ip-du-pi>:8000/docs`
 
@@ -149,7 +149,7 @@ Swagger : `http://<ip-du-pi>:8000/docs`
 
 Un 422 n'est jamais un problème d'authentification : c'est FastAPI qui rejette la requête
 AVANT d'entrer dans la fonction. Le header `X-API-Key` est déclaré obligatoire
-(`api/auth.py:23`, `Header(...)`), donc son absence échoue à la validation et ne peut pas
+(`api/auth.py:25`, `Header(...)`), donc son absence échoue à la validation et ne peut pas
 produire un 401.
 
 Trois causes, distinguables par le champ `type` du corps JSON. Réponses ci-dessous
@@ -170,9 +170,13 @@ signifie donc que la clé n'a pas été saisie ou n'a pas été retrouvée dans 
 `HttpClient.ts` n'ajoute le header que si une clé existe
 (`...(cle ? { 'X-API-Key': cle } : {})`), sinon la requête part nue.
 
-Défaut connexe non corrigé, à arbitrer : `mapStatus()` en fin de `HttpClient.ts` ne traite
-que 401/403/404. Un 422 tombe donc dans `'unknown'` et l'utilisateur non authentifié voit
-une erreur générique au lieu d'être renvoyé à l'écran de connexion.
+Côté application, ce cas est traité depuis le 2026-08-06 : `HttpClient.ts` lit le corps de
+la réponse au lieu de se fier au seul code HTTP, et distingue les deux causes par `loc[0]`
+— `header` donne `unauthorized` (l'écran renvoie au login), `query` donne `validation` avec
+le paramètre fautif nommé. Auparavant tout 422 tombait dans `'unknown'` et affichait
+« HTTP 422 sur /events », sans cause exploitable. Couvert par
+`src/infrastructure/http/HttpClient.errors.spec.ts`, écrit sur les corps de réponse réels
+reproduits ci-dessous.
 
 ### Reproduire tout ça SANS le Raspberry Pi
 

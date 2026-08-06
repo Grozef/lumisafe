@@ -10,19 +10,23 @@ Où on en est : les 3 modules sont livrés ET articulés. `lumisafe_python` (liv
 au monorepo, ses 3 ruptures d'articulation avec l'app et le C tranchées et corrigées. App rebranchée
 sur les 4 routes réelles de l'API. Audit complet passé (74 fichiers, 38 findings). CDC en v1.2.
 
-Dernière action (2026-08-06) : l'install de Cédric sur le Pi n'affichait que des fixtures. Cause
-trouvée et corrigée : `VITE_USE_MOCKS` retombait sur `true`, donc tout `npm run build` sans `.env`
-produisait un bundle de démo (branche HTTP élaguée par rollup). Mocks passés en opt-in, défaut
-`lanApiUrl` aligné sur uvicorn (http, 8000), `dist/` reconstruit et vérifié, runbook Pi rédigé.
+Dernière action (2026-08-06) : deux défauts corrigés, tous deux invisibles au typecheck.
+(1) L'install de Cédric sur le Pi n'affichait que des fixtures : `VITE_USE_MOCKS` retombait sur
+`true`, donc tout `npm run build` sans `.env` produisait un bundle de démo (branche HTTP élaguée
+par rollup). Mocks passés en opt-in, défaut `lanApiUrl` aligné sur uvicorn (http, 8000).
+(2) `HttpClient` ne lisait que le code HTTP et jetait le corps : tout 422 devenait `'unknown'`.
+Il lit désormais le corps et distingue clé absente (`loc[0]='header'` -> `unauthorized`, renvoi
+au login) et paramètre hors contrat (`'query'` -> `validation`). 4 tests sur charges réelles.
 
 Prochaine étape : faire tourner le runbook sur le Pi avec Cédric (le curl `/events` tranche entre
 panne chaîne C->MQTT->SQLite et problème applicatif). Toujours en attente : contrat capteurs et
 reconnexion MQTT côté Cédric, arbitrage acquittement + origine CORS côté Thélia.
 
-État git : UN SEUL repo, `projet_lumisafe` sur `f8cc330` (vérifié 2026-08-06 : aucun `.git` dans
-`Lumisafe_pir/`, `lumisafe_python/` ni `lumisafe/`, les 3 sont dans le monorepo — les anciens SHA
-`0f855c3` / `e818886` ne désignent plus rien d'accessible ici). 5 fichiers modifiés + le runbook
-non suivis, rien de commité.
+État git : UN SEUL repo (vérifié 2026-08-06 : aucun `.git` dans `Lumisafe_pir/`,
+`lumisafe_python/` ni `lumisafe/`, les 3 sont dans le monorepo — les anciens SHA `0f855c3` /
+`e818886` ne désignent plus rien d'accessible ici). Commits du jour : `edeeb54` (build prod),
+`57dfb5c` (422 + runbook), `8590025` (gestion des erreurs). Relire `git log` plutôt que cette
+ligne, qui vieillit à chaque commit.
 
 ---
 
@@ -54,7 +58,12 @@ sans `.env` livrait un bundle de démo sans aucun code HTTP. Mocks passés en op
 `https://...:8443` ne correspondait à rien de servi). Vérifié dans le BUNDLE, pas le source :
 `X-API-Key` présent, fixtures absentes, vue-tsc 0 erreur, Vitest 3/3.
 Runbook Pi écrit (`docs/RUNBOOK-PI-2026-08-06.md`) : ordre des services, variables requises,
-4 curl de contrôle, piège `LUMISAFE_DB_PATH` divergent entre le service MQTT et l'API.
+4 curl de contrôle, piège `LUMISAFE_DB_PATH` divergent entre le service MQTT et l'API, section
+422 et procédure de reproduction SANS le Pi (l'API démarre sans broker ni matériel).
+Gestion des erreurs HTTP refaite : lecture du corps de la réponse au lieu du seul statut,
+code `validation` ajouté au domaine, 4 tests sur charges réelles, harnais validé par témoin
+planté. Vitest était vert alors que vue-tsc échouait (2 erreurs) : les tests seuls ne suffisent
+pas, le typecheck fait partie de la vérification.
 → Prochain : dérouler le runbook sur le Pi avec Cédric.
 
 ### 2026-08-04 — articulation des 3 modules + audit + doc
