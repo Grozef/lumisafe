@@ -2,6 +2,7 @@ import type { ConnectivityResolver } from '@/domain/ports/ConnectivityResolver'
 import type { SecureStore } from '@/domain/ports/SecureStore'
 import { ok, err, type Result } from '@/shared/result'
 import { appError, type AppError, type AppErrorCode } from '@/shared/errors'
+import { appConfig } from '@/shared/config'
 
 // Clé de stockage de la clé API : déclarée ici, l'écrivain (ApiKeyAuthRepository)
 // l'importe — deux littéraux séparés se désynchroniseraient en silence.
@@ -21,7 +22,11 @@ export class HttpClient {
 
   async request<T>(path: string, init: RequestInit = {}): Promise<Result<T>> {
     const conn = await this.connectivity.resolve()
-    if (!conn.baseUrl) return err(appError('offline', 'Aucune connexion disponible'))
+    if (!conn.baseUrl) {
+      // Nommer l'adresse essayée : sans elle, impossible de distinguer « pas de réseau »
+      // de « mauvaise adresse de Pi figée dans le build ».
+      return err(appError('offline', `Aucune API joignable (essayé ${appConfig.lanApiUrl}).`))
+    }
 
     const cleRes = await this.store.get(CLE_API)
     const cle = cleRes.ok ? cleRes.value : null

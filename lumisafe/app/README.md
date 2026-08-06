@@ -4,12 +4,15 @@ Ionic + Vue 3 (script setup, TS) + Pinia + Capacitor, en clean architecture.
 
 ## Démarrer
 
+Procédure complète d'installation, de build et de diagnostic : `INSTALLATION.md`.
+À lire avant toute mise en service — `.env` et `dist/` n'étant pas versionnés, un
+`git pull` ne suffit jamais à réparer une installation qui affiche des maquettes.
+
 ```bash
-npm install
-cp .env.example .env   # pointe VITE_LAN_API_URL vers l'API Python du Pi
-                       # VITE_USE_MOCKS=true si tu veux la démo sans backend
+npm ci
+cp .env.example .env   # pointer VITE_LAN_API_URL vers l'API Python du Pi
 npm run dev            # http://localhost:5173
-npm test               # tests unitaires du domaine (Vitest)
+npm test               # tests unitaires (Vitest)
 ```
 
 ## Architecture (dépendances dirigées vers le domaine)

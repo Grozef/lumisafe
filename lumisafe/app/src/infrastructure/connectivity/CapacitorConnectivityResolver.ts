@@ -11,7 +11,11 @@ export class CapacitorConnectivityResolver implements ConnectivityResolver {
     const status = await Network.getStatus()
     if (!status.connected) return { cible: 'offline', baseUrl: null }
     if (await this.pingLan()) return { cible: 'lan', baseUrl: appConfig.lanApiUrl }
-    return { cible: 'cloud', baseUrl: appConfig.cloudApiUrl }
+    // Ne se replier sur le cloud que s'il a VRAIMENT été configuré. Sinon tous les appels
+    // partaient vers le domaine placeholder `api.lumisafe.example`, et la seule cause utile
+    // — le Pi ne répond pas — était remplacée par « Échec réseau sur /status ».
+    if (appConfig.cloudConfigure) return { cible: 'cloud', baseUrl: appConfig.cloudApiUrl }
+    return { cible: 'offline', baseUrl: null }
   }
 
   onChange(handler: (connectivite: Connectivite) => void): void {

@@ -7,6 +7,8 @@
 export interface AppConfig {
   lanApiUrl: string
   cloudApiUrl: string
+  /** Faux tant qu'aucune URL cloud n'a été fournie : le défaut est un placeholder. */
+  cloudConfigure: boolean
   useMocks: boolean
 }
 
@@ -15,6 +17,7 @@ export const appConfig: AppConfig = {
   // le port 8000 (lumisafe_python/lumisafe/config.py, API_PORT).
   lanApiUrl: import.meta.env.VITE_LAN_API_URL ?? 'http://lumisafe.local:8000',
   cloudApiUrl: import.meta.env.VITE_CLOUD_API_URL ?? 'https://api.lumisafe.example',
+  cloudConfigure: Boolean(import.meta.env.VITE_CLOUD_API_URL),
   // Les mocks sont OPT-IN : un build sans variable d'environnement parle à la vraie
   // API. Le défaut inverse produisait un bundle de démo dont la branche HTTP était
   // élaguée par rollup (constante `true`), indétectable hors inspection du bundle.
