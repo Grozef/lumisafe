@@ -145,6 +145,53 @@ Lecture du résultat de l'étape 3 :
 
 Swagger : `http://<ip-du-pi>:8000/docs`
 
+### 422 Unprocessable Content — lire le corps, il désigne la cause
+
+Un 422 n'est jamais un problème d'authentification : c'est FastAPI qui rejette la requête
+AVANT d'entrer dans la fonction. Le header `X-API-Key` est déclaré obligatoire
+(`api/auth.py:23`, `Header(...)`), donc son absence échoue à la validation et ne peut pas
+produire un 401.
+
+Trois causes, distinguables par le champ `type` du corps JSON. Réponses ci-dessous
+reproduites en local le 2026-08-06 (API lancée sans broker ni matériel, base vide) :
+
+| Cause | Corps de la réponse |
+|---|---|
+| header absent | `{"type":"missing","loc":["header","x-api-key"],"msg":"Field required"}` |
+| `event_type` hors motif | `{"type":"string_pattern_mismatch","loc":["query","event_type"],...}` |
+| `limit` hors bornes 1..500 | `{"type":"greater_than_equal","loc":["query","limit"],...}` |
+
+Pour comparaison, sur la même API : mauvaise clé -> `401 {"detail":"Clé API invalide."}` ;
+clé correcte -> `200 {"count":0,"events":[]}`.
+
+La requête que fait réellement l'application, `/events?event_type=vandalism&limit=50`
+(`HttpIncidentRepository.ts:58`), est valide — vérifiée en 200. Un 422 venant de l'app
+signifie donc que la clé n'a pas été saisie ou n'a pas été retrouvée dans le stockage :
+`HttpClient.ts` n'ajoute le header que si une clé existe
+(`...(cle ? { 'X-API-Key': cle } : {})`), sinon la requête part nue.
+
+Défaut connexe non corrigé, à arbitrer : `mapStatus()` en fin de `HttpClient.ts` ne traite
+que 401/403/404. Un 422 tombe donc dans `'unknown'` et l'utilisateur non authentifié voit
+une erreur générique au lieu d'être renvoyé à l'écran de connexion.
+
+### Reproduire tout ça SANS le Raspberry Pi
+
+L'API n'a besoin ni du broker, ni du matériel, ni de la base : elle se crée vide au premier
+accès. Depuis n'importe quel poste ayant le dépôt :
+
+```bash
+cd lumisafe_python
+LUMISAFE_API_KEY="CLE_DE_TEST" LUMISAFE_DB_PATH=/tmp/test.db \
+  ./venv/Scripts/python.exe -m uvicorn api.main:app --host 127.0.0.1 --port 8011
+
+# dans un autre terminal
+curl -i "http://127.0.0.1:8011/events?limit=5"                          # 422, header absent
+curl -i -H "X-API-Key: mauvaise" "http://127.0.0.1:8011/events?limit=5"  # 401
+curl -i -H "X-API-Key: CLE_DE_TEST" "http://127.0.0.1:8011/events?limit=5"  # 200
+```
+
+Sous Linux/macOS, remplacer `./venv/Scripts/python.exe` par `./venv/bin/python3`.
+
 ---
 
 ## 4. Application
