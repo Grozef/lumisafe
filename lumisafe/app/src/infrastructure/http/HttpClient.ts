@@ -1,7 +1,7 @@
 import type { ConnectivityResolver } from '@/domain/ports/ConnectivityResolver'
 import type { SecureStore } from '@/domain/ports/SecureStore'
 import { ok, err, type Result } from '@/shared/result'
-import { appError, type AppErrorCode } from '@/shared/errors'
+import { appError, type AppError, type AppErrorCode } from '@/shared/errors'
 
 // Clé de stockage de la clé API : déclarée ici, l'écrivain (ApiKeyAuthRepository)
 // l'importe — deux littéraux séparés se désynchroniseraient en silence.
@@ -35,7 +35,7 @@ export class HttpClient {
           ...(init.headers ?? {}),
         },
       })
-      if (!res.ok) return err(appError(mapStatus(res.status), `HTTP ${res.status} sur ${path}`))
+      if (!res.ok) return err(await erreurDepuisReponse(res, path))
       const value = (res.status === 204 ? undefined : await res.json()) as T
       return ok(value)
     } catch (e) {
@@ -44,15 +44,50 @@ export class HttpClient {
   }
 }
 
+// Formes RÉELLES renvoyées par l'API Python, reproduites en local le 2026-08-06
+// (uvicorn api.main:app, sans broker ni matériel) :
+//   401/500 -> { "detail": "Clé API invalide." }                        (detail = chaîne)
+//   422     -> { "detail": [{ type, loc, msg, input }] }                (detail = liste)
+// Le 422 vient de la validation FastAPI, qui s'exécute AVANT la dépendance d'auth : un
+// header `X-API-Key` manquant (déclaré obligatoire, api/auth.py:23) ne peut donc PAS
+// produire un 401. On distingue les deux causes par `loc[0]` : 'header' = pas de clé
+// utilisable -> l'utilisateur doit se reconnecter ; 'query' = requête hors contrat, qui
+// est un défaut de l'app et non un problème d'authentification.
+interface DetailValidation {
+  readonly type: string
+  readonly loc: readonly string[]
+  readonly msg: string
+}
+
+async function erreurDepuisReponse(res: Response, path: string): Promise<AppError> {
+  const detail = await lireDetail(res)
+
+  if (Array.isArray(detail)) {
+    if (detail.some((d) => d.loc?.[0] === 'header')) {
+      return appError('unauthorized', 'Clé API absente : reconnecte-toi pour la saisir.')
+    }
+    const causes = detail.map((d) => `${d.loc?.join('.') ?? '?'} (${d.msg})`).join(' ; ')
+    return appError('validation', `Requête refusée par l'API : ${causes}`)
+  }
+
+  // Message du serveur s'il en donne un, sinon on retombe sur le code HTTP seul.
+  return appError(mapStatus(res.status), detail ?? `HTTP ${res.status} sur ${path}`)
+}
+
+async function lireDetail(res: Response): Promise<string | DetailValidation[] | null> {
+  try {
+    const corps = (await res.json()) as { detail?: string | DetailValidation[] }
+    return corps?.detail ?? null
+  } catch {
+    // Corps vide ou non JSON : ce n'est pas une erreur en soi, on se rabat sur le statut.
+    return null
+  }
+}
+
 function mapStatus(status: number): AppErrorCode {
-  // 422 : le header X-API-Key est déclaré obligatoire côté API (api/auth.py:23), donc une
-  // requête partie sans clé échoue à la validation FastAPI AVANT l'auth — 422, jamais 401.
-  // Les paramètres envoyés par l'app sont statiques et vérifiés valides (200 constaté sur
-  // /events?event_type=vandalism&limit=50), donc le seul 422 possible ici est l'absence de
-  // clé : le traiter comme 'unauthorized' renvoie l'utilisateur au login au lieu d'afficher
-  // une erreur générique.
-  if (status === 401 || status === 422) return 'unauthorized'
+  if (status === 401) return 'unauthorized'
   if (status === 403) return 'forbidden'
   if (status === 404) return 'not_found'
+  if (status === 422) return 'validation'
   return 'unknown'
 }

@@ -8,6 +8,8 @@ export type AppErrorCode =
   | 'not_found'
   | 'offline'
   | 'not_implemented'
+  /** Requête rejetée par la validation de l'API (paramètre hors contrat). */
+  | 'validation'
   | 'unknown'
 
 export interface AppError {
