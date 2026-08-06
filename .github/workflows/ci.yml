@@ -34,9 +34,10 @@ jobs:
       - name: Construire
         run: npm run build
 
-      # Un build par défaut part en mode maquette : la couche HTTP est alors éliminée
-      # du bundle par rollup, et un build vert ne prouve rien sur ce code. On construit
-      # donc aussi en mode réel pour que les adaptateurs soient réellement compilés.
+      # Depuis le 2026-08-06 les mocks sont opt-in : le build ci-dessus est déjà en mode
+      # réel. Cette étape garde la variable EXPLICITE pour que la CI échoue si le défaut
+      # venait à repartir sur les mocks — auquel cas rollup éliminerait toute la couche
+      # HTTP du bundle et un build vert ne prouverait plus rien sur ce code.
       - name: Construire en mode réel (adaptateurs HTTP inclus)
         run: npx vite build --outDir dist-reel
         env:

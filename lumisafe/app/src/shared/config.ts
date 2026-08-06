@@ -11,7 +11,12 @@ export interface AppConfig {
 }
 
 export const appConfig: AppConfig = {
-  lanApiUrl: import.meta.env.VITE_LAN_API_URL ?? 'https://lumisafe.local:8443',
+  // Défaut aligné sur ce que sert réellement l'API Python : uvicorn en HTTP sur
+  // le port 8000 (lumisafe_python/lumisafe/config.py, API_PORT).
+  lanApiUrl: import.meta.env.VITE_LAN_API_URL ?? 'http://lumisafe.local:8000',
   cloudApiUrl: import.meta.env.VITE_CLOUD_API_URL ?? 'https://api.lumisafe.example',
-  useMocks: (import.meta.env.VITE_USE_MOCKS ?? 'true') === 'true',
+  // Les mocks sont OPT-IN : un build sans variable d'environnement parle à la vraie
+  // API. Le défaut inverse produisait un bundle de démo dont la branche HTTP était
+  // élaguée par rollup (constante `true`), indétectable hors inspection du bundle.
+  useMocks: import.meta.env.VITE_USE_MOCKS === 'true',
 }

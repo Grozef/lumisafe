@@ -1,6 +1,6 @@
 # SESSION — État de la session en cours
-# projet_lumisafe (LumiSafe) — mis à jour le 2026-08-04
-# Compteur de réponses : 40
+# projet_lumisafe (LumiSafe) — mis à jour le 2026-08-06
+# Compteur de réponses : 10
 
 ---
 
@@ -10,20 +10,26 @@ Où on en est : les 3 modules sont livrés ET articulés. `lumisafe_python` (liv
 au monorepo, ses 3 ruptures d'articulation avec l'app et le C tranchées et corrigées. App rebranchée
 sur les 4 routes réelles de l'API. Audit complet passé (74 fichiers, 38 findings). CDC en v1.2.
 
-Dernière action : mise à jour documentaire — CDC v1.2 (§2.4 réécrit, le contrat d'API documenté était
-fictif ; repo Python intégré ; HTML régénéré), CONTEXT, `docs/PASSATION-2026-08-04.md`, vault.
+Dernière action (2026-08-06) : l'install de Cédric sur le Pi n'affichait que des fixtures. Cause
+trouvée et corrigée : `VITE_USE_MOCKS` retombait sur `true`, donc tout `npm run build` sans `.env`
+produisait un bundle de démo (branche HTTP élaguée par rollup). Mocks passés en opt-in, défaut
+`lanApiUrl` aligné sur uvicorn (http, 8000), `dist/` reconstruit et vérifié, runbook Pi rédigé.
 
-Prochaine étape : attendre les retours de Cédric (contrat capteurs, reconnexion MQTT, secret en dur)
-et de Thélia (valider les 5 correctifs, arbitrer l'acquittement, origine CORS). Rien de codable avant.
+Prochaine étape : faire tourner le runbook sur le Pi avec Cédric (le curl `/events` tranche entre
+panne chaîne C->MQTT->SQLite et problème applicatif). Toujours en attente : contrat capteurs et
+reconnexion MQTT côté Cédric, arbitrage acquittement + origine CORS côté Thélia.
 
-État git PAR REPO : `Lumisafe_pir` propre sur `0f855c3` (non touché) · `lumisafe_python` sur `e818886`
-avec 6 fichiers NON COMMITÉS (mes correctifs, repo de Thélia) · `lumisafe/app` et `docs/` hors git.
+État git : UN SEUL repo, `projet_lumisafe` sur `f8cc330` (vérifié 2026-08-06 : aucun `.git` dans
+`Lumisafe_pir/`, `lumisafe_python/` ni `lumisafe/`, les 3 sont dans le monorepo — les anciens SHA
+`0f855c3` / `e818886` ne désignent plus rien d'accessible ici). 5 fichiers modifiés + le runbook
+non suivis, rien de commité.
 
 ---
 
 ## Contexte actif
 
-Fichiers modifiés : app (auth, `di.ts`, 2 pages, 2 README) · `lumisafe_python` (6) · CDC v1.2 + HTML.
+Fichiers modifiés (2026-08-06) : `app/src/shared/config.ts`, `app/.env.example`, `app/README.md`,
+`docs/documentation_claude/CONTEXT.md` + ce fichier ; nouveau `docs/RUNBOOK-PI-2026-08-06.md`.
 
 Décisions prises (détail dans DECISIONS.md) :
 - Le C reste autonome : commande `commands/light` retirée côté Python, aucun consommateur
@@ -33,9 +39,23 @@ Décisions prises (détail dans DECISIONS.md) :
 Problèmes en suspens :
 - 2 CRITIQUE côté C chez Cédric : reconnexion MQTT (`mqtt_client.c:67`), secret (`config.h:19`)
 - RIEN testé en conditions réelles : ni broker, ni Pi, ni app sur appareil
+- Le C ne publie QUE `motion` (seul `mosquitto_publish`, `src/mqtt_client.c:57` ; `config.h:24` ne
+  définit que ce topic). Aucun événement de vandalisme n'est possible : l'écran Alertes, qui filtre
+  sur `event_type=vandalism`, restera vide même chaîne complète debout. Bloqué sur CONTRACT_CAPTEURS.
 
 ---
 ## Historique des checkpoints
+
+### 2026-08-06 — le Pi de Cédric n'affichait que des fixtures : cause trouvée et corrigée
+Défaut déjà signalé par l'audit du 08-04 (`revue/audit-20260804-1030.txt:36-37`) et non traité :
+`VITE_USE_MOCKS` non défini retombait sur `true`, `dist/` étant gitignoré, tout `npm run build`
+sans `.env` livrait un bundle de démo sans aucun code HTTP. Mocks passés en opt-in
+(`config.ts`), défaut `lanApiUrl` corrigé en `http://lumisafe.local:8000` (l'ancien
+`https://...:8443` ne correspondait à rien de servi). Vérifié dans le BUNDLE, pas le source :
+`X-API-Key` présent, fixtures absentes, vue-tsc 0 erreur, Vitest 3/3.
+Runbook Pi écrit (`docs/RUNBOOK-PI-2026-08-06.md`) : ordre des services, variables requises,
+4 curl de contrôle, piège `LUMISAFE_DB_PATH` divergent entre le service MQTT et l'API.
+→ Prochain : dérouler le runbook sur le Pi avec Cédric.
 
 ### 2026-08-04 — articulation des 3 modules + audit + doc
 Python intégré, 3 ruptures tranchées, app rebranchée sur `/status` et `/events`, 5 correctifs Python

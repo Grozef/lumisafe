@@ -6,7 +6,8 @@ Ionic + Vue 3 (script setup, TS) + Pinia + Capacitor, en clean architecture.
 
 ```bash
 npm install
-cp .env.example .env   # VITE_USE_MOCKS=true -> aucun backend requis
+cp .env.example .env   # pointe VITE_LAN_API_URL vers l'API Python du Pi
+                       # VITE_USE_MOCKS=true si tu veux la démo sans backend
 npm run dev            # http://localhost:5173
 npm test               # tests unitaires du domaine (Vitest)
 ```
@@ -24,6 +25,15 @@ src/
 
 Règle : `domain/` n'importe jamais l'infrastructure. Le wiring ports -> adaptateurs est centralisé
 dans `src/shared/di.ts`, qui bascule mock vs HTTP selon `VITE_USE_MOCKS`.
+
+Les mocks sont OPT-IN : un build sans variable d'environnement parle à la vraie API. Un build
+mocké ne contient aucun code HTTP — rollup élague la branche morte, et ni le typecheck ni les
+tests ne le montrent. Seul contrôle valable avant de déployer un `dist/` :
+
+```bash
+grep -l "X-API-Key" dist/assets/*.js      # doit renvoyer un fichier
+grep -l "Rue des Lilas" dist/assets/*.js  # ne doit rien renvoyer
+```
 
 ## Connectivité hybride
 

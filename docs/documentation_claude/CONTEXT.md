@@ -27,7 +27,7 @@ Points d'entrée : `app/src/main.ts` + `src/shared/di.ts` (conteneur DI) · `Lum
 Nommage : domaine en FRANÇAIS (`Lampadaire`, `SuperviserLampadaires`) ; adaptateurs préfixés techno
 (`Http*Repository`, `Mock*Repository`, `Capacitor*`) ; ports suffixés `Repository`/`Service`/
 `Gateway`/`Resolver`. Côté C : interface `.h`, implémentation `.c`.
-Patterns : clean architecture vers `domain/` ; `Result` explicite ; `@` -> `src/` ; mock/HTTP par `VITE_USE_MOCKS`.
+Patterns : clean architecture vers `domain/` ; `Result` explicite ; `@` -> `src/` ; mock/HTTP par `VITE_USE_MOCKS`, mocks OPT-IN depuis 2026-08-06 (build sans variable = vraie API ; un build mocké n'embarque AUCUN code HTTP, rollup élague).
 Invariants : local-first ; MQTT local TLS 8883 + identifiants + ACL par topic (jamais 1883 anonyme) ;
 le module C NE BOUGE PAS (2026-07-30) et est AUTONOME — il pilote sa LED en local, ne s'abonne à
 aucune commande, le Python observe et historise (2026-08-04). API locale en LECTURE SEULE
@@ -36,5 +36,5 @@ variable `VITE_*`, elles sont inlinées en clair dans le bundle.
 
 ## Liens
 - `crispy-floating-neumann.md` (même dossier) — plan d'archi ; CDC v1.2 : `lumisafe/docs/documentation_contractuelle/`
-- `docs/PASSATION-2026-08-04.md` (points ouverts Thélia/Cédric) ; README de chaque module ; `lumisafe_python/CONTRACT_CAPTEURS.md`
-- API : `VITE_LAN_API_URL` (LAN, prioritaire) puis `VITE_CLOUD_API_URL` (repli cloud)
+- `docs/PASSATION-2026-08-04.md` (points ouverts Thélia/Cédric) ; `docs/RUNBOOK-PI-2026-08-06.md` (remise en marche sur le Pi) ; README de chaque module ; `lumisafe_python/CONTRACT_CAPTEURS.md`
+- API : `VITE_LAN_API_URL` (LAN, prioritaire, défaut `http://lumisafe.local:8000` = ce que sert uvicorn) puis `VITE_CLOUD_API_URL` (repli cloud)
