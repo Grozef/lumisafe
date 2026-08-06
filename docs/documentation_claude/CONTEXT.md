@@ -36,5 +36,5 @@ variable `VITE_*`, elles sont inlinées en clair dans le bundle.
 
 ## Liens
 - `crispy-floating-neumann.md` (même dossier) — plan d'archi ; CDC v1.2 : `lumisafe/docs/documentation_contractuelle/`
-- `docs/PASSATION-2026-08-04.md` (points ouverts Thélia/Cédric) ; `docs/RUNBOOK-PI-2026-08-06.md` (remise en marche sur le Pi) ; README de chaque module ; `lumisafe_python/CONTRACT_CAPTEURS.md`
+- `docs/BLOCAGES-2026-08-06.md` (registre des blocages, par propriétaire) ; `docs/PASSATION-2026-08-04.md` (arbitrages) ; `docs/RUNBOOK-PI-2026-08-06.md` (remise en marche sur le Pi) ; README de chaque module ; `lumisafe_python/CONTRACT_CAPTEURS.md`
 - API : `VITE_LAN_API_URL` (LAN, prioritaire, défaut `http://lumisafe.local:8000` = ce que sert uvicorn) puis `VITE_CLOUD_API_URL` (repli cloud)
