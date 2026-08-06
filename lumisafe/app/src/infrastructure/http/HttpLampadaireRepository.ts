@@ -24,9 +24,10 @@ function toLampadaire(status: StatusResponse): Lampadaire {
     nom: status.lamppost_id,
     etat,
     // light_on est dérivé du dernier event motion côté API (event_store.get_status) :
-    // last_motion_at est donc l'horodatage réel de ce changement d'état.
-    // '' si aucun event motion n'a encore été enregistré (champ requis côté entité).
-    derniereMaj: status.last_motion_at ?? '',
+    // last_motion_at est donc l'horodatage réel de ce changement d'état. null tant
+    // qu'aucune détection n'a été enregistrée — surtout pas '', qui n'est pas une date
+    // et se propagerait à l'écran comme un horodatage valide mais vide.
+    derniereMaj: status.last_motion_at,
   }
 }
 

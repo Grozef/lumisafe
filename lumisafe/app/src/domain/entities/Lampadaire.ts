@@ -7,6 +7,6 @@ export interface Lampadaire {
   readonly deviceId: string
   readonly nom: string
   readonly etat: EtatLampe
-  /** ISO 8601 */
-  readonly derniereMaj: string
+  /** ISO 8601, ou null tant qu'aucune détection n'a été enregistrée. */
+  readonly derniereMaj: string | null
 }

@@ -59,6 +59,16 @@ describe('mappers face à la charge utile réelle de l’API Python', () => {
     })
   })
 
+  it('rend derniereMaj null sur une base vide, pas une chaîne vide', async () => {
+    // Charge utile réelle d'une base fraîche : l'API renvoie null tant qu'aucun
+    // event motion n'a été enregistré (vérifié sur uvicorn local, base neuve).
+    const statusVierge = { ...STATUS_REEL, light_on: false, last_motion_at: null }
+    const res = await new HttpLampadaireRepository(clientRendant(statusVierge)).list()
+    expect(res.ok).toBe(true)
+    if (!res.ok) return
+    expect(res.value[0]?.derniereMaj).toBeNull()
+  })
+
   it('déduit le type d’incident du préfixe de detail produit par le Python', async () => {
     const res = await new HttpIncidentRepository(clientRendant(EVENTS_REEL)).list()
     expect(res.ok).toBe(true)
