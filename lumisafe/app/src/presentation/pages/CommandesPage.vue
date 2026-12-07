@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
 import {
+  onIonViewDidEnter,
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
   IonList, IonItem, IonLabel, IonButton, IonText,
 } from '@ionic/vue'
@@ -10,7 +10,8 @@ import EtatBadge from '@/presentation/components/EtatBadge.vue'
 // Commandes de test / pilotage via l'API locale (slide 13).
 const lampadaires = useLampadairesStore()
 
-onMounted(() => lampadaires.charger())
+// rechargé à chaque retour sur la page (onMounted ne repasse pas : la page reste dans le DOM)
+onIonViewDidEnter(() => lampadaires.charger())
 </script>
 
 <template>

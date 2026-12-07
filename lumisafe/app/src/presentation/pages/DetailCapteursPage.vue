@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { computed, onMounted } from 'vue'
+import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import {
+  onIonViewDidEnter,
   IonPage, IonHeader, IonToolbar, IonTitle, IonContent, IonButtons, IonBackButton,
   IonList, IonItem, IonLabel, IonNote, IonText,
 } from '@ionic/vue'
@@ -21,7 +22,8 @@ const libelles: Record<TypeCapteur, string> = {
   vibration: 'Vibration',
 }
 
-onMounted(() => capteurs.charger(deviceId.value))
+// rechargé à chaque retour sur la page (onMounted ne repasse pas : la page reste dans le DOM)
+onIonViewDidEnter(() => capteurs.charger(deviceId.value))
 </script>
 
 <template>
