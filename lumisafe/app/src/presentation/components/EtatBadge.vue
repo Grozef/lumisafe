@@ -10,5 +10,7 @@ const libelle = computed(() => (props.etat === 'allume' ? 'Allumé' : 'Éteint')
 </script>
 
 <template>
-  <IonBadge :color="couleur">{{ libelle }}</IonBadge>
+  <IonBadge :color="couleur">
+    {{ libelle }}
+  </IonBadge>
 </template>

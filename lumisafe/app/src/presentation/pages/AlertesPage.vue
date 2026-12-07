@@ -32,12 +32,20 @@ onIonViewDidEnter(() => incidents.charger())
 
     <IonContent>
       <IonList>
-        <IonItem v-for="inc in incidents.items" :key="inc.id">
+        <IonItem
+          v-for="inc in incidents.items"
+          :key="inc.id"
+        >
           <IonLabel>
             <h2>{{ inc.message }}</h2>
             <IonNote>{{ inc.deviceId }} — {{ new Date(inc.horodatage).toLocaleString('fr-FR') }}</IonNote>
           </IonLabel>
-          <IonBadge slot="end" :color="couleurSeverite[inc.severite]">{{ inc.severite }}</IonBadge>
+          <IonBadge
+            slot="end"
+            :color="couleurSeverite[inc.severite]"
+          >
+            {{ inc.severite }}
+          </IonBadge>
           <IonButton
             v-if="!inc.acquitte"
             slot="end"
@@ -47,11 +55,21 @@ onIonViewDidEnter(() => incidents.charger())
           >
             Acquitter
           </IonButton>
-          <IonBadge v-else slot="end" color="success">Acquitté</IonBadge>
+          <IonBadge
+            v-else
+            slot="end"
+            color="success"
+          >
+            Acquitté
+          </IonBadge>
         </IonItem>
       </IonList>
 
-      <IonText v-if="incidents.erreur" color="danger" class="ion-padding">
+      <IonText
+        v-if="incidents.erreur"
+        color="danger"
+        class="ion-padding"
+      >
         <p>{{ incidents.erreur.message }}</p>
       </IonText>
     </IonContent>

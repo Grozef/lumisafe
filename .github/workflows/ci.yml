@@ -27,6 +27,9 @@ jobs:
       - name: Vérifier les types
         run: npx vue-tsc --noEmit
 
+      - name: Lint (ESLint + eslint-plugin-vue)
+        run: npx eslint . --max-warnings 0
+
       - name: Tests unitaires
         run: npx vitest run
 

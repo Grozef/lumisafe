@@ -30,17 +30,34 @@ async function soumettre(): Promise<void> {
     </IonHeader>
     <IonContent class="ion-padding">
       <IonItem>
-        <IonInput v-model="login" label="Identifiant" label-placement="stacked" />
+        <IonInput
+          v-model="login"
+          label="Identifiant"
+          label-placement="stacked"
+        />
       </IonItem>
       <IonItem>
-        <IonInput v-model="motDePasse" type="password" label="Mot de passe" label-placement="stacked" />
+        <IonInput
+          v-model="motDePasse"
+          type="password"
+          label="Mot de passe"
+          label-placement="stacked"
+        />
       </IonItem>
 
-      <IonText v-if="auth.erreur" color="danger">
+      <IonText
+        v-if="auth.erreur"
+        color="danger"
+      >
         <p>{{ auth.erreur.message }}</p>
       </IonText>
 
-      <IonButton expand="block" class="ion-margin-top" :disabled="enCours" @click="soumettre">
+      <IonButton
+        expand="block"
+        class="ion-margin-top"
+        :disabled="enCours"
+        @click="soumettre"
+      >
         Se connecter
       </IonButton>
     </IonContent>

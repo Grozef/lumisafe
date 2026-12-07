@@ -33,14 +33,22 @@ onIonViewDidEnter(rafraichir)
         <IonButtons slot="end">
           <IonButton @click="router.push('/alertes')">
             Alertes
-            <IonBadge v-if="incidents.nonAcquittes" color="danger">{{ incidents.nonAcquittes }}</IonBadge>
+            <IonBadge
+              v-if="incidents.nonAcquittes"
+              color="danger"
+            >
+              {{ incidents.nonAcquittes }}
+            </IonBadge>
           </IonButton>
         </IonButtons>
       </IonToolbar>
     </IonHeader>
 
     <IonContent>
-      <IonRefresher slot="fixed" @ionRefresh="onRefresh">
+      <IonRefresher
+        slot="fixed"
+        @ion-refresh="onRefresh"
+      >
         <IonRefresherContent />
       </IonRefresher>
 
@@ -56,11 +64,18 @@ onIonViewDidEnter(rafraichir)
             <h2>{{ lamp.nom }}</h2>
             <IonNote>{{ lamp.deviceId }}</IonNote>
           </IonLabel>
-          <EtatBadge slot="end" :etat="lamp.etat" />
+          <EtatBadge
+            slot="end"
+            :etat="lamp.etat"
+          />
         </IonItem>
       </IonList>
 
-      <IonText v-if="lampadaires.erreur" color="danger" class="ion-padding">
+      <IonText
+        v-if="lampadaires.erreur"
+        color="danger"
+        class="ion-padding"
+      >
         <p>{{ lampadaires.erreur.message }}</p>
       </IonText>
     </IonContent>

@@ -39,13 +39,22 @@ onIonViewDidEnter(() => capteurs.charger(deviceId.value))
 
     <IonContent>
       <IonList>
-        <IonItem v-for="m in mesures" :key="m.type">
+        <IonItem
+          v-for="m in mesures"
+          :key="m.type"
+        >
           <IonLabel>{{ libelles[m.type] }}</IonLabel>
-          <IonNote slot="end">{{ m.valeur }} {{ m.unite }}</IonNote>
+          <IonNote slot="end">
+            {{ m.valeur }} {{ m.unite }}
+          </IonNote>
         </IonItem>
       </IonList>
 
-      <IonText v-if="capteurs.erreur" color="danger" class="ion-padding">
+      <IonText
+        v-if="capteurs.erreur"
+        color="danger"
+        class="ion-padding"
+      >
         <p>{{ capteurs.erreur.message }}</p>
       </IonText>
     </IonContent>
